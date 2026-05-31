@@ -2,7 +2,6 @@
 #include "../utils/headless.h"
 #include "../utils/track.h"
 
-#include "project/projectmanager.h"
 #include "timeline2/model/timelineitemmodel.hpp"
 
 RemoveTrackCommand::RemoveTrackCommand(KdenliveApp& app) : m_app(app) {}
@@ -28,39 +27,34 @@ int RemoveTrackCommand::execute()
     const QString filePath = QString::fromStdString(m_filePath);
     const QString trackName = QString::fromStdString(m_trackName);
 
-    if (!cli::headless::openProject(filePath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto timeline = pCore->projectManager()->getTimeline();
+    auto timeline = session.timeline();
     if (!timeline) {
         m_app.logError("Failed to load timeline");
-        cli::headless::closeProject();
         return 1;
     }
 
     const int trackId = cli::track::findTrackIdByName(timeline, trackName);
     if (trackId == -1) {
         m_app.logError("Track not found: " + m_trackName);
-        cli::headless::closeProject();
         return 1;
     }
 
     if (!timeline->requestTrackDeletion(trackId)) {
         m_app.logError("Failed to remove track");
-        cli::headless::closeProject();
         return 1;
     }
 
-    if (!cli::headless::saveProject(filePath)) {
+    if (!session.save()) {
         m_app.logError("Failed to save project");
-        cli::headless::closeProject();
         return 1;
     }
 
     m_app.log("Removed track '" + m_trackName + "' from " + m_filePath);
-    cli::headless::closeProject();
     return 0;
 }

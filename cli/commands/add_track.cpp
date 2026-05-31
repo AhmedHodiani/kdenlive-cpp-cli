@@ -1,8 +1,6 @@
 #include "add_track.h"
 #include "../utils/headless.h"
-#include "../utils/track.h"
 
-#include "project/projectmanager.h"
 #include "timeline2/model/timelineitemmodel.hpp"
 
 AddTrackCommand::AddTrackCommand(KdenliveApp& app) : m_app(app) {}
@@ -35,33 +33,29 @@ int AddTrackCommand::execute()
     }
     const bool isAudio = (m_trackType == "audio");
 
-    if (!cli::headless::openProject(filePath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto timeline = pCore->projectManager()->getTimeline();
+    auto timeline = session.timeline();
     if (!timeline) {
         m_app.logError("Failed to load timeline");
-        cli::headless::closeProject();
         return 1;
     }
 
     int trackId = -1;
     if (!timeline->requestTrackInsertion(-1, trackId, trackName, isAudio)) {
         m_app.logError("Failed to add track");
-        cli::headless::closeProject();
         return 1;
     }
 
-    if (!cli::headless::saveProject(filePath)) {
+    if (!session.save()) {
         m_app.logError("Failed to save project");
-        cli::headless::closeProject();
         return 1;
     }
 
     m_app.log("Added track '" + m_trackName + "' to " + m_filePath);
-    cli::headless::closeProject();
     return 0;
 }

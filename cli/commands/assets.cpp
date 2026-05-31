@@ -120,13 +120,13 @@ int AssetsCommand::doImport()
         return 1;
     }
 
-    if (!cli::headless::openProject(filePath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto model = pCore->projectItemModel();
+    auto model = session.itemModel();
     const QString canonicalPath = fileInfo.canonicalFilePath();
 
     const auto allIds = model->getAllClipIds();
@@ -144,19 +144,16 @@ int AssetsCommand::doImport()
     }
     if (pathExists) {
         m_app.logError("This file is already in the project bin: " + m_importPath);
-        cli::headless::closeProject();
         return 1;
     }
     if (nameExists) {
         m_app.logError("An asset named \"" + m_importName + "\" already exists in the project bin");
-        cli::headless::closeProject();
         return 1;
     }
 
     QDomDocument xml = ClipCreator::getXmlFromUrl(assetPath);
     if (xml.isNull()) {
         m_app.logError("Cannot import this file type: " + m_importPath);
-        cli::headless::closeProject();
         return 1;
     }
 
@@ -183,7 +180,6 @@ int AssetsCommand::doImport()
     if (!model->requestAddBinClip(binId, xml.documentElement(), QStringLiteral("-1"),
                                    QStringLiteral("Add clip"), readyCallback)) {
         m_app.logError("Failed to add clip to project bin");
-        cli::headless::closeProject();
         return 1;
     }
 
@@ -193,19 +189,16 @@ int AssetsCommand::doImport()
 
     if (!loadDone) {
         m_app.logError("Timed out waiting for clip to load");
-        cli::headless::closeProject();
         return 1;
     }
 
-    if (!cli::headless::saveProject(filePath)) {
+    if (!session.save()) {
         m_app.logError("Failed to save project");
-        cli::headless::closeProject();
         return 1;
     }
 
     m_app.log("Imported \"" + assetName.toStdString() + "\" from " + assetPath.toStdString());
     m_app.logDebug("Bin ID: " + binId.toStdString());
-    cli::headless::closeProject();
     return 0;
 }
 
@@ -216,13 +209,13 @@ int AssetsCommand::doRemove()
     const QString filePath = QString::fromStdString(m_filePath);
     const QString assetName = QString::fromStdString(m_removeName);
 
-    if (!cli::headless::openProject(filePath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto model = pCore->projectItemModel();
+    auto model = session.itemModel();
     const auto allIds = model->getAllClipIds();
 
     QString targetId;
@@ -236,24 +229,20 @@ int AssetsCommand::doRemove()
 
     if (targetId.isEmpty()) {
         m_app.logError("Asset not found in bin: \"" + m_removeName + "\"");
-        cli::headless::closeProject();
         return 1;
     }
 
     if (!model->requestBinClipDeletionById(targetId)) {
         m_app.logError("Failed to remove asset \"" + m_removeName + "\"");
-        cli::headless::closeProject();
         return 1;
     }
 
-    if (!cli::headless::saveProject(filePath)) {
+    if (!session.save()) {
         m_app.logError("Failed to save project");
-        cli::headless::closeProject();
         return 1;
     }
 
     m_app.log("Removed asset \"" + assetName.toStdString() + "\"");
-    cli::headless::closeProject();
     return 0;
 }
 
@@ -263,18 +252,17 @@ int AssetsCommand::doList()
 
     const QString filePath = QString::fromStdString(m_filePath);
 
-    if (!cli::headless::openProject(filePath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto model = pCore->projectItemModel();
+    auto model = session.itemModel();
     const auto allIds = model->getAllClipIds();
 
     if (allIds.empty()) {
         m_app.log("No assets in project bin");
-        cli::headless::closeProject();
         return 0;
     }
 
@@ -361,6 +349,5 @@ int AssetsCommand::doList()
         }
     }
 
-    cli::headless::closeProject();
     return 0;
 }

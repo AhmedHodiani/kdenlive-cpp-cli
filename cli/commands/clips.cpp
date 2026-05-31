@@ -7,7 +7,6 @@
 #include "core.h"
 #include "definitions.h"
 #include "doc/kdenlivedoc.h"
-#include "project/projectmanager.h"
 #include "timeline2/model/timelineitemmodel.hpp"
 #include "timeline2/model/trackmodel.hpp"
 #include "utils/timecode.h"
@@ -114,35 +113,33 @@ int ClipsCommand::doAdd()
     const QString assetName = QString::fromStdString(m_assetName);
     const QString trackName = QString::fromStdString(m_trackName);
 
-    const Timecode tc = pCore->timecode();
+    cli::headless::ProjectSession session;
+
+    const Timecode tc = session.timecode();
     int position = parseTimecode(tc, m_position, m_app, "position");
     if (position < 0) return 1;
 
-    if (!cli::headless::openProject(filePath)) {
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto timeline = pCore->projectManager()->getTimeline();
+    auto timeline = session.timeline();
     if (!timeline) {
         m_app.logError("Failed to load timeline");
-        cli::headless::closeProject();
         return 1;
     }
 
     const int trackId = cli::track::findTrackIdByName(timeline, trackName);
     if (trackId < 0) {
         m_app.logError("Track not found: \"" + m_trackName + "\"");
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto model = pCore->projectItemModel();
+    auto model = session.itemModel();
     const QString binId = findBinId(model, assetName);
     if (binId.isEmpty()) {
         m_app.logError("Asset not found in bin: \"" + m_assetName + "\"");
-        cli::headless::closeProject();
         return 1;
     }
 
@@ -156,12 +153,12 @@ int ClipsCommand::doAdd()
 
         if (!m_inPoint.empty()) {
             inFrames = parseTimecode(tc, m_inPoint, m_app, "--in");
-            if (inFrames < 0) { cli::headless::closeProject(); return 1; }
+            if (inFrames < 0) return 1;
         }
 
         if (!m_outPoint.empty()) {
             outFrames = parseTimecode(tc, m_outPoint, m_app, "--out");
-            if (outFrames < 0) { cli::headless::closeProject(); return 1; }
+            if (outFrames < 0) return 1;
         } else {
             auto clip = model->getClipByBinID(binId);
             if (clip) {
@@ -169,7 +166,6 @@ int ClipsCommand::doAdd()
                 outFrames = dur > 0 ? static_cast<int>(dur - 1) : 0;
             } else {
                 m_app.logError("Bin clip not available (id=" + binId.toStdString() + ")");
-                cli::headless::closeProject();
                 return 1;
             }
         }
@@ -180,20 +176,17 @@ int ClipsCommand::doAdd()
     int clipId = -1;
     if (!timeline->requestClipInsertion(binClipId, trackId, position, clipId, true, true, true)) {
         m_app.logError("Failed to insert clip on timeline");
-        cli::headless::closeProject();
         return 1;
     }
 
-    if (!cli::headless::saveProject(filePath)) {
+    if (!session.save()) {
         m_app.logError("Failed to save project");
-        cli::headless::closeProject();
         return 1;
     }
 
     const QString posStr = tc.getDisplayTimecodeFromFrames(position, false);
     m_app.log("Added clip " + std::to_string(clipId) + " at " + posStr.toStdString());
     m_app.logDebug("Bin ID: " + binId.toStdString() + "  Track ID: " + std::to_string(trackId));
-    cli::headless::closeProject();
     return 0;
 }
 
@@ -203,39 +196,34 @@ int ClipsCommand::doRemove()
 
     const QString filePath = QString::fromStdString(m_filePath);
 
-    if (!cli::headless::openProject(filePath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto timeline = pCore->projectManager()->getTimeline();
+    auto timeline = session.timeline();
     if (!timeline) {
         m_app.logError("Failed to load timeline");
-        cli::headless::closeProject();
         return 1;
     }
 
     if (!timeline->isClip(m_clipId)) {
         m_app.logError("Clip not found: " + std::to_string(m_clipId));
-        cli::headless::closeProject();
         return 1;
     }
 
     if (!timeline->requestItemDeletion(m_clipId, true)) {
         m_app.logError("Failed to remove clip " + std::to_string(m_clipId));
-        cli::headless::closeProject();
         return 1;
     }
 
-    if (!cli::headless::saveProject(filePath)) {
+    if (!session.save()) {
         m_app.logError("Failed to save project");
-        cli::headless::closeProject();
         return 1;
     }
 
     m_app.log("Removed clip " + std::to_string(m_clipId));
-    cli::headless::closeProject();
     return 0;
 }
 
@@ -245,28 +233,26 @@ int ClipsCommand::doList()
 
     const QString filePath = QString::fromStdString(m_filePath);
 
-    if (!cli::headless::openProject(filePath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
-        cli::headless::closeProject();
         return 1;
     }
 
-    auto timeline = pCore->projectManager()->getTimeline();
+    auto timeline = session.timeline();
     if (!timeline) {
         m_app.logError("Failed to load timeline");
-        cli::headless::closeProject();
         return 1;
     }
 
-    const Timecode tc = pCore->timecode();
-    auto doc = pCore->currentDoc();
+    const Timecode tc = session.timecode();
+    auto doc = session.currentDoc();
 
     int filterTrackId = -1;
     if (!m_trackName.empty()) {
         filterTrackId = cli::track::findTrackIdByName(timeline, QString::fromStdString(m_trackName));
         if (filterTrackId < 0) {
             m_app.logError("Track not found: \"" + m_trackName + "\"");
-            cli::headless::closeProject();
             return 1;
         }
     }
@@ -309,7 +295,7 @@ int ClipsCommand::doList()
                 allRows.push_back(gap);
             }
             Row r;
-            r.id       = timeline->getItemInfo(info.itemId).itemId; // same as info.itemId
+            r.id       = timeline->getItemInfo(info.itemId).itemId;
             QString asset = timeline->getClipName(info.itemId);
             r.asset    = asset.isEmpty() ? "(no clips)" : asset.toStdString();
             r.position = tc.getDisplayTimecodeFromFrames(info.position, false).toStdString();
@@ -339,7 +325,6 @@ int ClipsCommand::doList()
                 << "  (no clips in track)\n\n";
         }
         m_app.log(out.str());
-        cli::headless::closeProject();
         return 0;
     }
 
@@ -451,6 +436,5 @@ int ClipsCommand::doList()
         m_app.log("");
     }
 
-    cli::headless::closeProject();
     return 0;
 }

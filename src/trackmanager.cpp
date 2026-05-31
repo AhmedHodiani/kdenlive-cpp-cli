@@ -96,36 +96,6 @@ QDomElement TrackManager::findTrackByName(QDomDocument &doc, const QString &trac
     return QDomElement();
 }
 
-QString TrackManager::generateUniqueId(QDomDocument &doc, const QString &prefix)
-{
-    // Collect all id attributes into a set for fast lookup
-    QSet<QString> usedIds;
-    QDomNodeList allElements = doc.elementsByTagName(QStringLiteral("*"));
-    for (int i = 0; i < allElements.count(); ++i) {
-        QDomElement elem = allElements.at(i).toElement();
-        QString id = elem.attribute(QStringLiteral("id"));
-        if (!id.isEmpty()) {
-            usedIds.insert(id);
-        }
-    }
-
-    // Find highest existing number for this prefix
-    int maxId = -1;
-    QRegularExpression re(prefix + QStringLiteral("(\\d+)"));
-    for (const QString &id : usedIds) {
-        QRegularExpressionMatch match = re.match(id);
-        if (match.hasMatch()) {
-            int num = match.captured(1).toInt();
-            if (num > maxId) {
-                maxId = num;
-            }
-        }
-    }
-
-    // Return next available ID
-    return prefix + QString::number(maxId + 1);
-}
-
 bool TrackManager::addTrack(const QString &filePath, const QString &trackName, bool isAudio)
 {
     QDomDocument doc;

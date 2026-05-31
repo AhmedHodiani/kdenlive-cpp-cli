@@ -29,7 +29,4 @@ private:
     
     // Find a track tractor by name
     QDomElement findTrackByName(QDomDocument &doc, const QString &trackName);
-    
-    // Generate unique ID
-    QString generateUniqueId(QDomDocument &doc, const QString &prefix);
 };

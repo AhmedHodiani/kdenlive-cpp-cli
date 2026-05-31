@@ -17,6 +17,9 @@
 #include "commands/clips/add.h"
 #include "commands/clips/remove.h"
 #include "commands/clips/list.h"
+#include "commands/clips/move.h"
+#include "commands/clips/trim.h"
+#include "commands/clips/cut.h"
 
 int main(int argc, char* argv[])
 {
@@ -58,15 +61,21 @@ int main(int argc, char* argv[])
     assetsRemoveCmd.registerCommand(*a);
     assetsListCmd.registerCommand(*a);
 
-    // clips add / remove / list
+    // clips add / remove / list / move / trim / cut
     auto* c = cli.add_subcommand("clips", "Manage timeline clips");
     c->require_subcommand(1);
     ClipsAddCommand clipsAddCmd(kapp);
     ClipsRemoveCommand clipsRemoveCmd(kapp);
     ClipsListCommand clipsListCmd(kapp);
+    ClipsMoveCommand clipsMoveCmd(kapp);
+    ClipsTrimCommand clipsTrimCmd(kapp);
+    ClipsCutCommand clipsCutCmd(kapp);
     clipsAddCmd.registerCommand(*c);
     clipsRemoveCmd.registerCommand(*c);
     clipsListCmd.registerCommand(*c);
+    clipsMoveCmd.registerCommand(*c);
+    clipsTrimCmd.registerCommand(*c);
+    clipsCutCmd.registerCommand(*c);
 
     CLI11_PARSE(cli, argc, argv);
 

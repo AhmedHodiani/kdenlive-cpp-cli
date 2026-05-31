@@ -20,7 +20,7 @@ bool KdenliveApp::init()
     if (m_initialized) return true;
 
     QHashSeed::setDeterministicGlobalSeed();
-    qputenv("MLT_REPOSITORY_DENY", "libmltqt:libmltglaxnimate");
+    qputenv("MLT_REPOSITORY_DENY", "libmltqt:libmltglaxnimate:libmltmovit:libmltrtaudio");
 
     std::unique_ptr<Mlt::Repository> repo(Mlt::Factory::init(nullptr));
     if (!Core::build(LinuxPackageType::Unknown, true)) {

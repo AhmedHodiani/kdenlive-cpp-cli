@@ -7,6 +7,22 @@
 
 #include <QDir>
 #include <QTemporaryFile>
+#include <QDomDocument>
+
+static QByteArray addKdenliveDocVersion(const QByteArray& xml)
+{
+    QDomDocument doc;
+    if (!doc.setContent(xml)) {
+        return xml;
+    }
+    QDomElement mlt = doc.documentElement();
+    if (!mlt.isNull()) {
+        QDomElement kd = doc.createElement(QStringLiteral("kdenlivedoc"));
+        kd.setAttribute(QStringLiteral("version"), QStringLiteral("1.1"));
+        mlt.insertBefore(kd, mlt.firstChild());
+    }
+    return doc.toString().toUtf8();
+}
 
 CreateCommand::CreateCommand(KdenliveApp& app) : m_app(app) {}
 
@@ -35,7 +51,7 @@ int CreateCommand::execute()
 
     auto undoStack = std::make_shared<DocUndoStack>(nullptr);
     KdenliveDoc document(undoStack, {m_audioTracks, m_videoTracks});
-    QByteArray xml = document.getAndClearProjectXml();
+    QByteArray xml = addKdenliveDocVersion(document.getAndClearProjectXml());
 
     QTemporaryFile tempFile;
     tempFile.setFileTemplate(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-cli-XXXXXX.kdenlive")));

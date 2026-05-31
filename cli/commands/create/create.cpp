@@ -1,5 +1,5 @@
 #include "create.h"
-#include "../utils/headless.h"
+#include "../../utils/headless.h"
 
 #include "core.h"
 #include "doc/kdenlivedoc.h"
@@ -122,13 +122,14 @@ int CreateCommand::execute()
     QString tempPath = tempFile.fileName();
     tempFile.close();
 
-    if (!cli::headless::openProject(tempPath)) {
+    cli::headless::ProjectSession session;
+    if (!session.open(tempPath)) {
         m_app.logError("Failed to load project template");
         QFile::remove(tempPath);
         return 1;
     }
 
-    auto timeline = pCore->projectManager()->getTimeline();
+    auto timeline = session.timeline();
     if (timeline) {
         int nameIdx = 0;
         for (int i = 0; i < m_audioTracks; ++i) {
@@ -149,13 +150,11 @@ int CreateCommand::execute()
 
     if (!cli::headless::saveProject(outputPath)) {
         m_app.logError("Failed to save project");
-        cli::headless::closeProject();
         QFile::remove(tempPath);
         return 1;
     }
 
     m_app.log("Created project: " + outputPath.toStdString());
-    cli::headless::closeProject();
     QFile::remove(tempPath);
     return 0;
 }

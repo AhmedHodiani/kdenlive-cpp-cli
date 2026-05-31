@@ -1,225 +1,34 @@
-#include "clips.h"
-#include "../utils/headless.h"
-#include "../utils/timecode_utils.h"
-#include "../utils/track.h"
+#include "list.h"
+#include "utils.h"
+#include "../../utils/headless.h"
+#include "../../utils/track.h"
 
-#include "bin/projectitemmodel.h"
-#include "bin/projectclip.h"
 #include "core.h"
-#include "definitions.h"
 #include "doc/kdenlivedoc.h"
 #include "timeline2/model/timelineitemmodel.hpp"
 #include "timeline2/model/trackmodel.hpp"
 #include "utils/timecode.h"
 
-#include <QFileInfo>
-#include <QMap>
 #include <sstream>
 #include <iomanip>
 
-static const char* CLIP_ID_LIFECYCLE = R"(
-ID Lifecycle:
-  - Clip IDs are stable integers that persist through save/reload.
-  - When a clip is removed, its ID is recycled by Kdenlive.
-  - AV clips (video+audio) are auto-split and linked as a group.
-  - Deleting one deletes both. Moving one moves both.)";
+ClipsListCommand::ClipsListCommand(KdenliveApp& app) : m_app(app) {}
 
-ClipsCommand::ClipsCommand(KdenliveApp& app) : m_app(app) {}
-
-void ClipsCommand::registerCommand(CLI::App& app)
+void ClipsListCommand::registerCommand(CLI::App& app)
 {
-    auto* clips = app.add_subcommand("clips", "Manage timeline clips");
-    clips->require_subcommand(1);
-
-    auto* addCmd = clips->add_subcommand("add", "Place an asset on the timeline");
-    addCmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
-    addCmd->add_option("asset", m_assetName, "Name of the bin asset")->required();
-    addCmd->add_option("track", m_trackName, "Track name")->required();
-    addCmd->add_option("position", m_position, "Timeline position (HH:MM:SS:FF)")->required();
-    addCmd->add_flag("--audio-only", m_audioOnly, "Insert only the audio stream");
-    addCmd->add_flag("--video-only", m_videoOnly, "Insert only the video stream");
-    addCmd->add_option("--in", m_inPoint, "Source in-point (HH:MM:SS:FF)");
-    addCmd->add_option("--out", m_outPoint, "Source out-point (HH:MM:SS:FF)");
-    addCmd->footer(std::string(R"(
-Examples:
-  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Video Brave Red Lion" 00:00:00:00
-  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Audio Calm Blue Eagle" 00:00:00:00 --audio-only
-  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Video Brave Red Lion" 00:00:05:00 --in 00:00:02:00 --out 00:00:08:00)") + CLIP_ID_LIFECYCLE);
-    addCmd->callback([this]() { m_app.setExitCode(doAdd()); });
-
-    auto* removeCmd = clips->add_subcommand("remove", "Remove a clip from the timeline by ID");
-    removeCmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
-    removeCmd->add_option("id", m_clipId, "Clip ID")->required();
-    removeCmd->footer(std::string(R"(
-Examples:
-  kdenlive-cpp-cli clips remove proj.kdenlive 3)") + CLIP_ID_LIFECYCLE);
-    removeCmd->callback([this]() { m_app.setExitCode(doRemove()); });
-
-    auto* listCmd = clips->add_subcommand("list", "List all clips on the timeline");
-    listCmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
-    listCmd->add_option("--track", m_trackName, "Filter by track name");
-    listCmd->add_flag("--json", m_json, "Output in JSON format");
-    listCmd->footer(std::string(R"(
+    auto* cmd = app.add_subcommand("list", "List all clips on the timeline");
+    cmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
+    cmd->add_option("--track", m_trackName, "Filter by track name");
+    cmd->add_flag("--json", m_json, "Output in JSON format");
+    cmd->footer(std::string(R"(
 Examples:
   kdenlive-cpp-cli clips list proj.kdenlive
   kdenlive-cpp-cli clips list proj.kdenlive --track "Video Brave Red Lion"
-  kdenlive-cpp-cli clips list proj.kdenlive --json)") + CLIP_ID_LIFECYCLE);
-    listCmd->callback([this]() { m_app.setExitCode(doList()); });
+  kdenlive-cpp-cli clips list proj.kdenlive --json)") + cli::clips::CLIP_ID_LIFECYCLE);
+    cmd->callback([this]() { m_app.setExitCode(execute()); });
 }
 
-int ClipsCommand::execute()
-{
-    return 0;
-}
-
-static QString findBinId(const std::shared_ptr<ProjectItemModel> &model,
-                         const QString &assetName)
-{
-    const auto allIds = model->getAllClipIds();
-    for (const auto &id : allIds) {
-        auto clip = model->getClipByBinID(id);
-        if (clip && clip->clipName() == assetName) return id;
-    }
-    return {};
-}
-
-int ClipsCommand::doAdd()
-{
-    if (!m_app.init()) return 1;
-
-    if (m_audioOnly && m_videoOnly) {
-        m_app.logError("Cannot use both --audio-only and --video-only");
-        return 1;
-    }
-
-    const QString filePath  = QString::fromStdString(m_filePath);
-    const QString assetName = QString::fromStdString(m_assetName);
-    const QString trackName = QString::fromStdString(m_trackName);
-
-    cli::headless::ProjectSession session;
-
-    const Timecode tc = session.timecode();
-    int position = cli::timecode::parseTimecode(tc, m_position);
-    if (position < 0) {
-        m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS:FF)");
-        return 1;
-    }
-
-    if (!session.open(filePath)) {
-        m_app.logError("Failed to open project: " + m_filePath);
-        return 1;
-    }
-
-    auto timeline = session.timeline();
-    if (!timeline) {
-        m_app.logError("Failed to load timeline");
-        return 1;
-    }
-
-    const int trackId = cli::track::findTrackIdByName(timeline, trackName);
-    if (trackId < 0) {
-        m_app.logError("Track not found: \"" + m_trackName + "\"");
-        return 1;
-    }
-
-    auto model = session.itemModel();
-    const QString binId = findBinId(model, assetName);
-    if (binId.isEmpty()) {
-        m_app.logError("Asset not found in bin: \"" + m_assetName + "\"");
-        return 1;
-    }
-
-    QString binClipId = binId;
-    if (m_audioOnly)  binClipId.prepend(QLatin1Char('A'));
-    if (m_videoOnly)  binClipId.prepend(QLatin1Char('V'));
-
-    if (!m_inPoint.empty() || !m_outPoint.empty()) {
-        int inFrames = 0;
-        int outFrames = -1;
-
-        if (!m_inPoint.empty()) {
-            inFrames = cli::timecode::parseTimecode(tc, m_inPoint);
-            if (inFrames < 0) {
-                m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS:FF)");
-                return 1;
-            }
-        }
-
-        if (!m_outPoint.empty()) {
-            outFrames = cli::timecode::parseTimecode(tc, m_outPoint);
-            if (outFrames < 0) {
-                m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS:FF)");
-                return 1;
-            }
-        } else {
-            auto clip = model->getClipByBinID(binId);
-            if (clip) {
-                size_t dur = clip->frameDuration();
-                outFrames = dur > 0 ? static_cast<int>(dur - 1) : 0;
-            } else {
-                m_app.logError("Bin clip not available (id=" + binId.toStdString() + ")");
-                return 1;
-            }
-        }
-
-        binClipId = binClipId + QLatin1Char('/') + QString::number(inFrames) + QLatin1Char('/') + QString::number(outFrames);
-    }
-
-    int clipId = -1;
-    if (!timeline->requestClipInsertion(binClipId, trackId, position, clipId, true, true, true)) {
-        m_app.logError("Failed to insert clip on timeline");
-        return 1;
-    }
-
-    if (!session.save()) {
-        m_app.logError("Failed to save project");
-        return 1;
-    }
-
-    const QString posStr = tc.getDisplayTimecodeFromFrames(position, false);
-    m_app.log("Added clip " + std::to_string(clipId) + " at " + posStr.toStdString());
-    m_app.logDebug("Bin ID: " + binId.toStdString() + "  Track ID: " + std::to_string(trackId));
-    return 0;
-}
-
-int ClipsCommand::doRemove()
-{
-    if (!m_app.init()) return 1;
-
-    const QString filePath = QString::fromStdString(m_filePath);
-
-    cli::headless::ProjectSession session;
-    if (!session.open(filePath)) {
-        m_app.logError("Failed to open project: " + m_filePath);
-        return 1;
-    }
-
-    auto timeline = session.timeline();
-    if (!timeline) {
-        m_app.logError("Failed to load timeline");
-        return 1;
-    }
-
-    if (!timeline->isClip(m_clipId)) {
-        m_app.logError("Clip not found: " + std::to_string(m_clipId));
-        return 1;
-    }
-
-    if (!timeline->requestItemDeletion(m_clipId, true)) {
-        m_app.logError("Failed to remove clip " + std::to_string(m_clipId));
-        return 1;
-    }
-
-    if (!session.save()) {
-        m_app.logError("Failed to save project");
-        return 1;
-    }
-
-    m_app.log("Removed clip " + std::to_string(m_clipId));
-    return 0;
-}
-
-int ClipsCommand::doList()
+int ClipsListCommand::execute()
 {
     if (!m_app.init()) return 1;
 

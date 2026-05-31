@@ -4,12 +4,18 @@
 set(CLI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/app.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/create.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/add_track.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/remove_track.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/list_profiles.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/create/create.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/list_profiles/list_profiles.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/add.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/remove.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets/import.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets/remove.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets/list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets/utils.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/add.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/remove.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/headless.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/track.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/table_printer.cpp

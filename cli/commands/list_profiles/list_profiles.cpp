@@ -1,5 +1,5 @@
 #include "list_profiles.h"
-#include "../utils/table_printer.h"
+#include "../../utils/table_printer.h"
 
 #include "profiles/profilerepository.hpp"
 

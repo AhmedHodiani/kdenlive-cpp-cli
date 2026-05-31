@@ -1,26 +1,26 @@
-#include "remove_track.h"
-#include "../utils/headless.h"
-#include "../utils/track.h"
+#include "remove.h"
+#include "../../utils/headless.h"
+#include "../../utils/track.h"
 
 #include "timeline2/model/timelineitemmodel.hpp"
 
-RemoveTrackCommand::RemoveTrackCommand(KdenliveApp& app) : m_app(app) {}
+TrackRemoveCommand::TrackRemoveCommand(KdenliveApp& app) : m_app(app) {}
 
-void RemoveTrackCommand::registerCommand(CLI::App& app)
+void TrackRemoveCommand::registerCommand(CLI::App& app)
 {
-    auto* cmd = app.add_subcommand("remove-track", "Remove a track from an existing project");
+    auto* cmd = app.add_subcommand("remove", "Remove a track from an existing project");
     cmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
     cmd->add_option("name", m_trackName, "Name of the track to remove")->required();
 
     cmd->footer(R"(
 Examples:
-  kdenlive-cpp-cli remove-track project.kdenlive "Music"
-  kdenlive-cpp-cli remove-track project.kdenlive "VFX")");
+  kdenlive-cpp-cli track remove project.kdenlive "Music"
+  kdenlive-cpp-cli track remove project.kdenlive "VFX")");
 
     cmd->callback([this]() { m_app.setExitCode(execute()); });
 }
 
-int RemoveTrackCommand::execute()
+int TrackRemoveCommand::execute()
 {
     if (!m_app.init()) return 1;
 

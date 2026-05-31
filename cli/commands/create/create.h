@@ -1,7 +1,7 @@
 #pragma once
 
-#include "command.h"
-#include "../app.h"
+#include "../command.h"
+#include "../../app.h"
 
 class CreateCommand : public Command {
 public:

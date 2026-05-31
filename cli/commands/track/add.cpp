@@ -1,26 +1,26 @@
-#include "add_track.h"
-#include "../utils/headless.h"
+#include "add.h"
+#include "../../utils/headless.h"
 
 #include "timeline2/model/timelineitemmodel.hpp"
 
-AddTrackCommand::AddTrackCommand(KdenliveApp& app) : m_app(app) {}
+TrackAddCommand::TrackAddCommand(KdenliveApp& app) : m_app(app) {}
 
-void AddTrackCommand::registerCommand(CLI::App& app)
+void TrackAddCommand::registerCommand(CLI::App& app)
 {
-    auto* cmd = app.add_subcommand("add-track", "Add a new track to an existing project");
+    auto* cmd = app.add_subcommand("add", "Add a new track to an existing project");
     cmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
     cmd->add_option("name", m_trackName, "Name for the new track")->required();
     cmd->add_option("--type", m_trackType, "Track type: audio or video")->required();
 
     cmd->footer(R"(
 Examples:
-  kdenlive-cpp-cli add-track project.kdenlive "Music" --type audio
-  kdenlive-cpp-cli add-track project.kdenlive "VFX" --type video)");
+  kdenlive-cpp-cli track add project.kdenlive "Music" --type audio
+  kdenlive-cpp-cli track add project.kdenlive "VFX" --type video)");
 
     cmd->callback([this]() { m_app.setExitCode(execute()); });
 }
 
-int AddTrackCommand::execute()
+int TrackAddCommand::execute()
 {
     if (!m_app.init()) return 1;
 

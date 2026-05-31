@@ -7,12 +7,16 @@
 #include <cli11_wrapper.h>
 
 #include "app.h"
-#include "commands/create.h"
-#include "commands/add_track.h"
-#include "commands/remove_track.h"
-#include "commands/list_profiles.h"
-#include "commands/assets.h"
-#include "commands/clips.h"
+#include "commands/create/create.h"
+#include "commands/list_profiles/list_profiles.h"
+#include "commands/track/add.h"
+#include "commands/track/remove.h"
+#include "commands/assets/import.h"
+#include "commands/assets/remove.h"
+#include "commands/assets/list.h"
+#include "commands/clips/add.h"
+#include "commands/clips/remove.h"
+#include "commands/clips/list.h"
 
 int main(int argc, char* argv[])
 {
@@ -30,19 +34,39 @@ int main(int argc, char* argv[])
     cli.add_flag("-v,--verbose", verbose, "Enable debug output");
     cli.add_flag("-q,--quiet", quiet, "Suppress non-error output");
 
+    // Top-level commands
     CreateCommand createCmd(kapp);
-    AddTrackCommand addTrackCmd(kapp);
-    RemoveTrackCommand removeTrackCmd(kapp);
     ListProfilesCommand listProfilesCmd(kapp);
-    AssetsCommand assetsCmd(kapp);
-    ClipsCommand clipsCmd(kapp);
-
     createCmd.registerCommand(cli);
-    addTrackCmd.registerCommand(cli);
-    removeTrackCmd.registerCommand(cli);
     listProfilesCmd.registerCommand(cli);
-    assetsCmd.registerCommand(cli);
-    clipsCmd.registerCommand(cli);
+
+    // track add / track remove
+    auto* t = cli.add_subcommand("track", "Manage tracks");
+    t->require_subcommand(1);
+    TrackAddCommand trackAddCmd(kapp);
+    TrackRemoveCommand trackRemoveCmd(kapp);
+    trackAddCmd.registerCommand(*t);
+    trackRemoveCmd.registerCommand(*t);
+
+    // assets import / remove / list
+    auto* a = cli.add_subcommand("assets", "Manage project bin assets");
+    a->require_subcommand(1);
+    AssetsImportCommand assetsImportCmd(kapp);
+    AssetsRemoveCommand assetsRemoveCmd(kapp);
+    AssetsListCommand assetsListCmd(kapp);
+    assetsImportCmd.registerCommand(*a);
+    assetsRemoveCmd.registerCommand(*a);
+    assetsListCmd.registerCommand(*a);
+
+    // clips add / remove / list
+    auto* c = cli.add_subcommand("clips", "Manage timeline clips");
+    c->require_subcommand(1);
+    ClipsAddCommand clipsAddCmd(kapp);
+    ClipsRemoveCommand clipsRemoveCmd(kapp);
+    ClipsListCommand clipsListCmd(kapp);
+    clipsAddCmd.registerCommand(*c);
+    clipsRemoveCmd.registerCommand(*c);
+    clipsListCmd.registerCommand(*c);
 
     CLI11_PARSE(cli, argc, argv);
 

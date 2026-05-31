@@ -1,16 +1,16 @@
 #pragma once
 
-#include "command.h"
-#include "../app.h"
+#include "../command.h"
+#include "../../app.h"
 
-class RemoveTrackCommand : public Command {
+class ClipsRemoveCommand : public Command {
 public:
-    explicit RemoveTrackCommand(KdenliveApp& app);
+    explicit ClipsRemoveCommand(KdenliveApp& app);
     void registerCommand(CLI::App& app) override;
     int execute() override;
 
 private:
     KdenliveApp& m_app;
     std::string m_filePath;
-    std::string m_trackName;
+    int m_clipId = -1;
 };

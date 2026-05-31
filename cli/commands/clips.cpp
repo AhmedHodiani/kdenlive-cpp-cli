@@ -1,5 +1,6 @@
 #include "clips.h"
 #include "../utils/headless.h"
+#include "../utils/timecode_utils.h"
 #include "../utils/track.h"
 
 #include "bin/projectitemmodel.h"
@@ -71,24 +72,6 @@ int ClipsCommand::execute()
     return 0;
 }
 
-static int parseTimecode(const Timecode &tc, const std::string &tcStr, KdenliveApp &app, const char *label)
-{
-    const QString qs = QString::fromStdString(tcStr);
-    if (qs.length() < 11 || qs[2] != ':' || qs[5] != ':' || qs[8] != ':') {
-        app.logError(std::string("Invalid timecode for ") + label + ": " + tcStr + " (expected HH:MM:SS:FF)");
-        return -1;
-    }
-    for (int i = 0; i < 11; ++i) {
-        if (i == 2 || i == 5 || i == 8) continue;
-        if (!qs[i].isDigit()) {
-            app.logError(std::string("Invalid timecode for ") + label + ": " + tcStr + " (expected HH:MM:SS:FF)");
-            return -1;
-        }
-    }
-    int frames = tc.getFrameCount(qs);
-    return frames;
-}
-
 static QString findBinId(const std::shared_ptr<ProjectItemModel> &model,
                          const QString &assetName)
 {
@@ -116,8 +99,11 @@ int ClipsCommand::doAdd()
     cli::headless::ProjectSession session;
 
     const Timecode tc = session.timecode();
-    int position = parseTimecode(tc, m_position, m_app, "position");
-    if (position < 0) return 1;
+    int position = cli::timecode::parseTimecode(tc, m_position);
+    if (position < 0) {
+        m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS:FF)");
+        return 1;
+    }
 
     if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
@@ -152,13 +138,19 @@ int ClipsCommand::doAdd()
         int outFrames = -1;
 
         if (!m_inPoint.empty()) {
-            inFrames = parseTimecode(tc, m_inPoint, m_app, "--in");
-            if (inFrames < 0) return 1;
+            inFrames = cli::timecode::parseTimecode(tc, m_inPoint);
+            if (inFrames < 0) {
+                m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS:FF)");
+                return 1;
+            }
         }
 
         if (!m_outPoint.empty()) {
-            outFrames = parseTimecode(tc, m_outPoint, m_app, "--out");
-            if (outFrames < 0) return 1;
+            outFrames = cli::timecode::parseTimecode(tc, m_outPoint);
+            if (outFrames < 0) {
+                m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS:FF)");
+                return 1;
+            }
         } else {
             auto clip = model->getClipByBinID(binId);
             if (clip) {

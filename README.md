@@ -26,23 +26,3 @@ sudo pacman -S qt6-base qt6-svg qt6-declarative qt6-multimedia qt6-networkauth q
   ktextwidgets kguiaddons kconfigwidgets kbookmarks kcodecs karchive knotifyconfig kdbusaddons \
   kddockwidgets ffmpeg opentimelineio imath mlt
 ```
-
-## Usage
-
-```bash
-# Create a project
-kdenlive-cpp-cli create MyProject --video-tracks 2 --audio-tracks 3 --output ./projects
-
-# Add a track
-kdenlive-cpp-cli add-track project.kdenlive "Video 3" --type video
-
-# Remove a track
-kdenlive-cpp-cli remove-track project.kdenlive "Video 3"
-```
-
-## Architecture
-
-- Builds inside Kdenlive's source tree as a CMake target
-- Links against `kdenliveLib` (Kdenlive's static library)
-- Uses only public API: `KdenliveDoc`, `TimelineModel`, `ProjectManager`
-- No XML manipulation, no reverse engineering

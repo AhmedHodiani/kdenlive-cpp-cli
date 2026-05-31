@@ -272,7 +272,7 @@ int ClipsCommand::doList()
 
     struct Row {
         int id;           // -1 for gap rows
-        std::string asset, position, duration;
+        std::string asset, position, duration, clipIn, clipOut;
         int trackId;
         int sortPos;
     };
@@ -301,6 +301,8 @@ int ClipsCommand::doList()
                 gap.duration = tc.getDisplayTimecodeFromFrames(info.position - cursor, false).toStdString();
                 gap.trackId  = tid;
                 gap.sortPos  = seq;
+                gap.clipIn   = "-";
+                gap.clipOut  = "-";
                 allRows.push_back(gap);
             }
             Row r;
@@ -309,6 +311,9 @@ int ClipsCommand::doList()
             r.asset    = asset.isEmpty() ? "(no clips)" : asset.toStdString();
             r.position = tc.getDisplayTimecodeFromFrames(info.position, false).toStdString();
             r.duration = tc.getDisplayTimecodeFromFrames(info.playTime, false).toStdString();
+            int inFrame = timeline->getClipIn(info.itemId);
+            r.clipIn   = tc.getDisplayTimecodeFromFrames(inFrame, false).toStdString();
+            r.clipOut  = tc.getDisplayTimecodeFromFrames(inFrame + info.playTime, false).toStdString();
             r.trackId  = tid;
             r.sortPos  = seq;
             allRows.push_back(r);
@@ -347,6 +352,8 @@ int ClipsCommand::doList()
                 << ", \"asset\": \"" << r.asset
                 << "\", \"position\": \"" << r.position
                 << "\", \"duration\": \"" << r.duration
+                << "\", \"in\": \"" << r.clipIn
+                << "\", \"out\": \"" << r.clipOut
                 << "\", \"track\": \"" << timeline->getTrackProperty(r.trackId, QStringLiteral("kdenlive:track_name")).toString().toStdString()
                 << "\"}";
         }
@@ -357,13 +364,15 @@ int ClipsCommand::doList()
         m_app.log("Resolution: " + std::to_string(doc->width()) + "x" + std::to_string(doc->height()) +
                   "  FPS: " + std::to_string(static_cast<int>(fps)) + "/1  Tracks: " + std::to_string(trackCount) + "\n");
 
-        size_t maxId = 2, maxAsset = 10, maxPos = 8, maxDur = 8;
+        size_t maxId = 2, maxAsset = 10, maxPos = 8, maxDur = 8, maxIn = 4, maxOut = 4;
         for (auto &r : allRows) {
             std::string idStr = r.id < 0 ? " -" : std::to_string(r.id);
             maxId    = std::max(maxId,    idStr.length());
             maxAsset = std::max(maxAsset, r.asset.length());
             maxPos   = std::max(maxPos,   r.position.length());
             maxDur   = std::max(maxDur,   r.duration.length());
+            maxIn    = std::max(maxIn,    r.clipIn.length());
+            maxOut   = std::max(maxOut,   r.clipOut.length());
         }
 
         auto printTrackHeader = [&](int tid, bool isAudio) {
@@ -375,7 +384,9 @@ int ClipsCommand::doList()
                 << std::setw(static_cast<int>(maxId + 2)) << " #"
                 << std::setw(static_cast<int>(maxAsset + 2)) << "Asset Name"
                 << std::setw(static_cast<int>(maxPos + 2)) << "Position"
-                << "Duration";
+                << std::setw(static_cast<int>(maxDur + 2)) << "Duration"
+                << std::setw(static_cast<int>(maxIn + 2)) << "In"
+                << "Out";
             m_app.log(hdr.str());
         };
 
@@ -413,7 +424,9 @@ int ClipsCommand::doList()
                      << (r.id < 0 ? " -" : std::to_string(r.id))
                      << std::setw(static_cast<int>(maxAsset + 2)) << r.asset
                      << std::setw(static_cast<int>(maxPos + 2))   << r.position
-                     << r.duration;
+                     << std::setw(static_cast<int>(maxDur + 2))   << r.duration
+                     << std::setw(static_cast<int>(maxIn + 2))    << r.clipIn
+                     << r.clipOut;
                 m_app.log(line.str());
             }
         }

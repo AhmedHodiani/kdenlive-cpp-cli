@@ -1,10 +1,10 @@
 #include "list_profiles.h"
+#include "../utils/table_printer.h"
 
 #include "profiles/profilerepository.hpp"
 
 #include <QString>
 #include <sstream>
-#include <iomanip>
 
 ListProfilesCommand::ListProfilesCommand(KdenliveApp& app) : m_app(app) {}
 
@@ -28,6 +28,7 @@ int ListProfilesCommand::execute()
     if (!m_app.init()) return 1;
 
     const auto profiles = ProfileRepository::get()->getAllProfiles();
+    const QString searchTerm = QString::fromStdString(m_search);
 
     if (m_json) {
         std::ostringstream out;
@@ -35,7 +36,6 @@ int ListProfilesCommand::execute()
 
         bool first = true;
         for (const auto& p : profiles) {
-            const QString searchTerm = QString::fromStdString(m_search);
             if (!searchTerm.isEmpty()) {
                 if (!p.first.contains(searchTerm, Qt::CaseInsensitive) &&
                     !p.second.contains(searchTerm, Qt::CaseInsensitive)) {
@@ -55,29 +55,24 @@ int ListProfilesCommand::execute()
         return 0;
     }
 
-    size_t maxDesc = 0;
-    for (const auto& p : profiles) {
-        maxDesc = std::max(maxDesc, static_cast<size_t>(p.first.length()));
-    }
-
     int count = 0;
+    cli::table::TablePrinter tp;
+    tp.setColumns({"Description", "Path"});
+
     for (const auto& p : profiles) {
-        const QString searchTerm = QString::fromStdString(m_search);
         if (!searchTerm.isEmpty()) {
             if (!p.first.contains(searchTerm, Qt::CaseInsensitive) &&
                 !p.second.contains(searchTerm, Qt::CaseInsensitive)) {
                 continue;
             }
         }
-        std::ostringstream line;
-        line << std::left << std::setw(static_cast<int>(maxDesc + 2))
-             << p.first.toStdString()
-             << p.second.toStdString();
-        m_app.log(line.str());
+        tp.addRow({p.first.toStdString(), p.second.toStdString()});
         ++count;
     }
 
-    if (count == 0) {
+    if (count > 0) {
+        m_app.log(tp.render());
+    } else {
         m_app.log("No profiles found" +
                   (m_search.empty() ? std::string{} : (" matching \"" + m_search + "\"")));
     }

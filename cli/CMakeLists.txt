@@ -12,6 +12,7 @@ set(CLI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/headless.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/track.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/utils/table_printer.cpp
 )
 
 add_executable(kdenlive-cpp-cli ${CLI_SOURCES})

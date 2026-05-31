@@ -1,5 +1,6 @@
 #include "assets.h"
 #include "../utils/headless.h"
+#include "../utils/table_printer.h"
 
 #include "bin/clipcreator.hpp"
 #include "bin/projectitemmodel.h"
@@ -297,56 +298,31 @@ int AssetsCommand::doList()
         out << (first ? "" : "\n") << "]\n";
         m_app.log(out.str());
     } else {
-        struct Info {
-            std::string name, path, duration, type, status;
-            int width = 0, height = 0;
-            double fps = 0;
-        };
-        std::vector<Info> infos;
-
-        size_t maxName = 0, maxPath = 0, maxDur = 0, maxType = 0, maxStatus = 0;
+        cli::table::TablePrinter tp;
+        tp.setColumns({"Name", "Duration", "Resolution", "FPS", "Type", "Status", "Path"});
 
         for (const auto& id : allIds) {
             auto clip = model->getClipByBinID(id);
             if (!clip) continue;
 
-            Info info;
-            info.name = clip->clipName().toStdString();
-            info.path = clip->url().toStdString();
-            info.duration = formatDuration(clip->frameDuration(), fps);
+            std::string resStr = "-";
             const QSize size = clip->frameSize();
-            info.width = size.width();
-            info.height = size.height();
-            info.fps = clip->getOriginalFps();
-            info.type = clipTypeName(clip->clipType());
-            info.status = statusName(clip->clipStatus());
-            infos.push_back(info);
-
-            maxName = std::max(maxName, info.name.length());
-            maxPath = std::max(maxPath, info.path.length());
-            maxDur = std::max(maxDur, info.duration.length());
-            maxType = std::max(maxType, info.type.length());
-            maxStatus = std::max(maxStatus, info.status.length());
-        }
-
-        for (const auto& info : infos) {
-            std::ostringstream line;
-            line << std::left
-                 << std::setw(static_cast<int>(maxName + 2)) << info.name
-                 << std::setw(static_cast<int>(maxDur + 2)) << info.duration;
-            if (info.width > 0 && info.height > 0) {
-                std::ostringstream res;
-                res << info.width << "x" << info.height;
-                line << std::setw(12) << res.str();
-            } else {
-                line << std::setw(12) << "-";
+            if (size.width() > 0 && size.height() > 0) {
+                resStr = std::to_string(size.width()) + "x" + std::to_string(size.height());
             }
-            line << std::setw(8) << info.fps
-                 << std::setw(static_cast<int>(maxType + 2)) << info.type
-                 << std::setw(static_cast<int>(maxStatus + 2)) << info.status
-                 << info.path;
-            m_app.log(line.str());
+
+            tp.addRow({
+                clip->clipName().toStdString(),
+                formatDuration(clip->frameDuration(), fps),
+                resStr,
+                std::to_string(static_cast<int>(clip->getOriginalFps())),
+                clipTypeName(clip->clipType()),
+                statusName(clip->clipStatus()),
+                clip->url().toStdString()
+            });
         }
+
+        m_app.log(tp.render());
     }
 
     return 0;

@@ -6,8 +6,14 @@ set(CLI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/app.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/create/create.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/list_profiles/list_profiles.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/list_effects/list_effects.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/add.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/remove.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/effect_add.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/effect_remove.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/effect_list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/effect_set.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/track/mute.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets/import.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets/remove.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/assets/list.cpp
@@ -15,10 +21,17 @@ set(CLI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/add.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/remove.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/list.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/move.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/trim.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/cut.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_add.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_remove.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_set.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/volume.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/fade_add.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/fade_remove.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/headless.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/track.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/table_printer.cpp

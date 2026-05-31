@@ -359,24 +359,22 @@ int ClipsCommand::doList()
 
         size_t maxId = 2, maxAsset = 10, maxPos = 8, maxDur = 8;
         for (auto &r : allRows) {
-            std::string idStr = r.id < 0 ? "-" : std::to_string(r.id);
+            std::string idStr = r.id < 0 ? " -" : std::to_string(r.id);
             maxId    = std::max(maxId,    idStr.length());
             maxAsset = std::max(maxAsset, r.asset.length());
             maxPos   = std::max(maxPos,   r.position.length());
             maxDur   = std::max(maxDur,   r.duration.length());
         }
 
-        const int colPad = 4;
-
         auto printTrackHeader = [&](int tid, bool isAudio) {
             QString tname = timeline->getTrackProperty(tid, QStringLiteral("kdenlive:track_name")).toString();
             if (tname.isEmpty()) tname = QStringLiteral("Track %1").arg(tid);
             m_app.log((isAudio ? "Audio — " : "Video — ") + tname.toStdString());
             std::ostringstream hdr;
-            hdr << std::right << std::setw(static_cast<int>(maxId + colPad)) << "# "
-                << std::left
-                << std::setw(static_cast<int>(maxAsset + colPad)) << "Asset Name"
-                << std::setw(static_cast<int>(maxPos + colPad)) << "Position"
+            hdr << std::left
+                << std::setw(static_cast<int>(maxId + 2)) << " #"
+                << std::setw(static_cast<int>(maxAsset + 2)) << "Asset Name"
+                << std::setw(static_cast<int>(maxPos + 2)) << "Position"
                 << "Duration";
             m_app.log(hdr.str());
         };
@@ -410,12 +408,11 @@ int ClipsCommand::doList()
                     printTrackHeader(tid, timeline->isAudioTrack(tid));
                 }
                 std::ostringstream line;
-                line << std::right
-                     << std::setw(static_cast<int>(maxId + colPad))
-                     << (r.id < 0 ? "-" : std::to_string(r.id)) << " "
-                     << std::left
-                     << std::setw(static_cast<int>(maxAsset + colPad)) << r.asset
-                     << std::setw(static_cast<int>(maxPos + colPad))   << r.position
+                line << std::left
+                     << std::setw(static_cast<int>(maxId + 2))
+                     << (r.id < 0 ? " -" : std::to_string(r.id))
+                     << std::setw(static_cast<int>(maxAsset + 2)) << r.asset
+                     << std::setw(static_cast<int>(maxPos + 2))   << r.position
                      << r.duration;
                 m_app.log(line.str());
             }

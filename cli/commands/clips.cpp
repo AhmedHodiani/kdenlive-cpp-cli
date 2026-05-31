@@ -343,19 +343,34 @@ int ClipsCommand::doList()
     if (m_json) {
         std::ostringstream out;
         out << "[\n";
-        bool first = true;
-        for (auto &r : allRows) {
-            if (r.id < 0) continue; // skip gaps in JSON
-            if (!first) out << ",\n";
-            first = false;
-            out << "  {\"id\": " << r.id
-                << ", \"asset\": \"" << r.asset
-                << "\", \"position\": \"" << r.position
-                << "\", \"duration\": \"" << r.duration
-                << "\", \"in\": \"" << r.clipIn
-                << "\", \"out\": \"" << r.clipOut
-                << "\", \"track\": \"" << timeline->getTrackProperty(r.trackId, QStringLiteral("kdenlive:track_name")).toString().toStdString()
-                << "\"}";
+        int shownSeq = -1;
+        for (int pos = 0; pos < trackCount; ++pos) {
+            int tid = timeline->getTrackIndexFromPosition(pos);
+            if (filterTrackId >= 0 && tid != filterTrackId) continue;
+            if (shownSeq >= 0) out << ",\n";
+            shownSeq = pos;
+
+            QString tname = timeline->getTrackProperty(tid, QStringLiteral("kdenlive:track_name")).toString();
+            bool isAudio = timeline->isAudioTrack(tid);
+            out << "  {\n"
+                << "    \"type\": \"" << (isAudio ? "audio" : "video") << "\",\n"
+                << "    \"name\": \"" << tname.toStdString() << "\",\n"
+                << "    \"clips\": [\n";
+
+            bool firstClip = true;
+            for (auto &r : allRows) {
+                if (r.trackId != tid) continue;
+                if (r.id < 0) continue;
+                if (!firstClip) out << ",\n";
+                firstClip = false;
+                out << "      {\"id\": " << r.id
+                    << ", \"asset\": \"" << r.asset
+                    << "\", \"position\": \"" << r.position
+                    << "\", \"duration\": \"" << r.duration
+                    << "\", \"in\": \"" << r.clipIn
+                    << "\", \"out\": \"" << r.clipOut << "\"}";
+            }
+            out << "\n    ]\n  }";
         }
         out << "\n]\n";
         m_app.log(out.str());

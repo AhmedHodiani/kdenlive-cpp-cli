@@ -10,6 +10,7 @@
 #include "commands/create.h"
 #include "commands/add_track.h"
 #include "commands/remove_track.h"
+#include "commands/list_profiles.h"
 
 int main(int argc, char* argv[])
 {
@@ -30,10 +31,12 @@ int main(int argc, char* argv[])
     CreateCommand createCmd(kapp);
     AddTrackCommand addTrackCmd(kapp);
     RemoveTrackCommand removeTrackCmd(kapp);
+    ListProfilesCommand listProfilesCmd(kapp);
 
     createCmd.registerCommand(cli);
     addTrackCmd.registerCommand(cli);
     removeTrackCmd.registerCommand(cli);
+    listProfilesCmd.registerCommand(cli);
 
     CLI11_PARSE(cli, argc, argv);
 

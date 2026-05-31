@@ -7,6 +7,7 @@ set(CLI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/create.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/add_track.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/remove_track.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/list_profiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/headless.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/track.cpp
 )

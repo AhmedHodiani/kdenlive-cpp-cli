@@ -30,6 +30,7 @@ int RemoveTrackCommand::execute()
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 

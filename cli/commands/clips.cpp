@@ -1,5 +1,6 @@
 #include "clips.h"
 #include "../utils/headless.h"
+#include "../utils/track.h"
 
 #include "bin/projectitemmodel.h"
 #include "bin/projectclip.h"
@@ -89,17 +90,6 @@ static int parseTimecode(const Timecode &tc, const std::string &tcStr, KdenliveA
     return frames;
 }
 
-static int findClipTrackId(const std::shared_ptr<TimelineItemModel> &timeline,
-                           const QString &trackName)
-{
-    const auto allTracks = timeline->getAllTracksIds();
-    for (int tid : allTracks) {
-        const QString name = timeline->getTrackProperty(tid, QStringLiteral("kdenlive:track_name")).toString();
-        if (name == trackName) return tid;
-    }
-    return -1;
-}
-
 static QString findBinId(const std::shared_ptr<ProjectItemModel> &model,
                          const QString &assetName)
 {
@@ -130,6 +120,7 @@ int ClipsCommand::doAdd()
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 
@@ -140,7 +131,7 @@ int ClipsCommand::doAdd()
         return 1;
     }
 
-    const int trackId = findClipTrackId(timeline, trackName);
+    const int trackId = cli::track::findTrackIdByName(timeline, trackName);
     if (trackId < 0) {
         m_app.logError("Track not found: \"" + m_trackName + "\"");
         cli::headless::closeProject();
@@ -160,17 +151,27 @@ int ClipsCommand::doAdd()
     if (m_videoOnly)  binClipId.prepend(QLatin1Char('V'));
 
     if (!m_inPoint.empty() || !m_outPoint.empty()) {
-        QString inStr  = m_inPoint.empty()  ? QStringLiteral("0") : QString::fromStdString(m_inPoint);
-        QString outStr = m_outPoint.empty() ? QStringLiteral("-1") : QString::fromStdString(m_outPoint);
+        int inFrames = 0;
+        int outFrames = -1;
 
-        int inFrames  = parseTimecode(tc, inStr.toStdString(), m_app, "--in");
-        if (inFrames < 0) { cli::headless::closeProject(); return 1; }
+        if (!m_inPoint.empty()) {
+            inFrames = parseTimecode(tc, m_inPoint, m_app, "--in");
+            if (inFrames < 0) { cli::headless::closeProject(); return 1; }
+        }
 
-        int outFrames = parseTimecode(tc, outStr.toStdString(), m_app, "--out");
-        if (outFrames < 0) { cli::headless::closeProject(); return 1; }
-
-        if (m_outPoint.empty()) {
-            outFrames = model->getClipByBinID(binId)->frameDuration();
+        if (!m_outPoint.empty()) {
+            outFrames = parseTimecode(tc, m_outPoint, m_app, "--out");
+            if (outFrames < 0) { cli::headless::closeProject(); return 1; }
+        } else {
+            auto clip = model->getClipByBinID(binId);
+            if (clip) {
+                size_t dur = clip->frameDuration();
+                outFrames = dur > 0 ? static_cast<int>(dur - 1) : 0;
+            } else {
+                m_app.logError("Bin clip not available (id=" + binId.toStdString() + ")");
+                cli::headless::closeProject();
+                return 1;
+            }
         }
 
         binClipId = binClipId + QLatin1Char('/') + QString::number(inFrames) + QLatin1Char('/') + QString::number(outFrames);
@@ -204,6 +205,7 @@ int ClipsCommand::doRemove()
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 
@@ -245,6 +247,7 @@ int ClipsCommand::doList()
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 
@@ -260,7 +263,7 @@ int ClipsCommand::doList()
 
     int filterTrackId = -1;
     if (!m_trackName.empty()) {
-        filterTrackId = findClipTrackId(timeline, QString::fromStdString(m_trackName));
+        filterTrackId = cli::track::findTrackIdByName(timeline, QString::fromStdString(m_trackName));
         if (filterTrackId < 0) {
             m_app.logError("Track not found: \"" + m_trackName + "\"");
             cli::headless::closeProject();

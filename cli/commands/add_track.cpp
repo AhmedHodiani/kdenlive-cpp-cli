@@ -28,10 +28,16 @@ int AddTrackCommand::execute()
 
     const QString filePath = QString::fromStdString(m_filePath);
     const QString trackName = QString::fromStdString(m_trackName);
+
+    if (m_trackType != "audio" && m_trackType != "video") {
+        m_app.logError("Invalid track type: " + m_trackType + ". Must be 'audio' or 'video'.");
+        return 1;
+    }
     const bool isAudio = (m_trackType == "audio");
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 

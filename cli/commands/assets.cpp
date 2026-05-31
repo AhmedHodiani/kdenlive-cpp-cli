@@ -122,6 +122,7 @@ int AssetsCommand::doImport()
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 
@@ -217,6 +218,7 @@ int AssetsCommand::doRemove()
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 
@@ -238,7 +240,11 @@ int AssetsCommand::doRemove()
         return 1;
     }
 
-    model->requestBinClipDeletionById(targetId);
+    if (!model->requestBinClipDeletionById(targetId)) {
+        m_app.logError("Failed to remove asset \"" + m_removeName + "\"");
+        cli::headless::closeProject();
+        return 1;
+    }
 
     if (!cli::headless::saveProject(filePath)) {
         m_app.logError("Failed to save project");
@@ -259,6 +265,7 @@ int AssetsCommand::doList()
 
     if (!cli::headless::openProject(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
+        cli::headless::closeProject();
         return 1;
     }
 

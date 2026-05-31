@@ -168,3 +168,40 @@ Your role is to execute the human's intent precisely as stated. You are an assis
 When in doubt, do less and ask. Never do more and explain later.
 
 Never assume argument order, parameter names, or struct field layout from context or intuition — always locate and read the exact constructor, function signature, or API definition in the source code before writing any call to it, and if the definition cannot be found, stop and ask rather than guess.
+
+## Human-Verify Testing Protocol
+
+After implementing features, we create **manual verification test projects** that a human opens in the Kdenlive GUI to confirm correctness. These are NOT automated tests — they are `kdenlive` project files created by the CLI and verified visually.
+
+### Test Assets
+
+Create test assets in `/tmp/` using ffmpeg or similar tools:
+- Short video clips (AV, video-only)
+- Audio clips (audio-only)
+- Still images
+- Use creative, descriptive names
+
+### Test Project Structure
+
+Create 5-10 `.kdenlive` files in a `/tmp/tests-<name>/` directory. Each file tests a mix of feature combinations:
+
+1. **Never test a feature in isolation** — combine multiple operations per project (e.g., create → import → add clips → move one → trim another → add effect → cut → save)
+2. **Each project should have an expected end state** — number of tracks, clips, asset count, effect presence, clip positions/durations, volume levels, mute state
+3. **Mix audio and video** wherever possible to exercise AV split behavior
+
+### Verification Rounds
+
+For each test project:
+1. Tell the user exactly what operations were performed and what the end result should look like
+2. Use the question tool to ask: *"Please open test_N.kdenlive in the GUI. Q: Do you see <expected state>?"*
+3. The user answers: "Everything is correct" or describes what's wrong
+
+### Test Project File Naming
+
+Use descriptive names like:
+- `test_basic_project.kdenlive` — create + import + simple adds
+- `test_av_split_and_move.kdenlive` — AV clips, auto-split, move between tracks
+- `test_trim_and_cut.kdenlive` — trim in/out, cut at position
+- `test_effects_and_volume.kdenlive` — add effects, set params, volume, fades
+- `test_track_mute_and_remove.kdenlive` — mute/unmute, track add/remove
+- `test_complex_edit.kdenlive` — all operations combined on multi-track timeline

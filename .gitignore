@@ -1,0 +1,9 @@
+build/
+.cache/
+*.o
+*.a
+*.so
+*.dylib
+*.kdenlive
+CMakeUserPresets.json
+compile_commands.json

@@ -5,6 +5,9 @@
 
 #include "core.h"
 #include "doc/kdenlivedoc.h"
+#include "effects/effectstack/model/effectstackmodel.hpp"
+#include "effects/effectstack/model/effectitemmodel.hpp"
+#include "effects/effectsrepository.hpp"
 #include "timeline2/model/timelineitemmodel.hpp"
 #include "timeline2/model/trackmodel.hpp"
 #include "utils/timecode.h"
@@ -62,7 +65,7 @@ int ClipsListCommand::execute()
 
     struct Row {
         int id;           // -1 for gap rows
-        std::string asset, position, duration, clipIn, clipOut;
+        std::string asset, position, duration, clipIn, clipOut, metadata;
         int trackId;
         int sortPos;
     };
@@ -93,6 +96,7 @@ int ClipsListCommand::execute()
                 gap.sortPos  = seq;
                 gap.clipIn   = "-";
                 gap.clipOut  = "-";
+                gap.metadata = "-";
                 allRows.push_back(gap);
             }
             Row r;
@@ -106,6 +110,44 @@ int ClipsListCommand::execute()
             r.clipOut  = tc.getDisplayTimecodeFromFrames(inFrame + info.playTime, false).toStdString();
             r.trackId  = tid;
             r.sortPos  = seq;
+
+            // Build metadata: volume, fades, other effects
+            std::vector<std::string> metaParts;
+            auto stack = timeline->getClipEffectStackModel(info.itemId);
+            if (stack) {
+                if (stack->hasFilter(QStringLiteral("volume"))) {
+                    double level = stack->getFilterParam(QStringLiteral("volume"), QStringLiteral("level"));
+                    if (level != 0.0) {
+                        std::ostringstream vs;
+                        vs << "vol:" << level << "dB";
+                        metaParts.push_back(vs.str());
+                    }
+                }
+                if (stack->hasFilter(QStringLiteral("fadein"))) metaParts.push_back("fadein");
+                if (stack->hasFilter(QStringLiteral("fadeout"))) metaParts.push_back("fadeout");
+
+                for (int i = 0; i < stack->rowCount(); ++i) {
+                    auto item = stack->getEffectStackRow(i);
+                    auto effect = std::dynamic_pointer_cast<EffectItemModel>(item);
+                    if (!effect) continue;
+                    auto& filter = effect->filter();
+                    if (!filter.is_valid()) continue;
+                    if (filter.get_int("disable") == 1) continue;
+                    QString eid = effect->getAssetId();
+                    if (eid == QLatin1String("volume") || eid == QLatin1String("fadein") || eid == QLatin1String("fadeout"))
+                        continue;
+                    metaParts.push_back(eid.toStdString());
+                }
+            }
+            r.metadata = metaParts.empty() ? "-" : [&]() {
+                std::ostringstream ms;
+                for (size_t i = 0; i < metaParts.size(); ++i) {
+                    if (i > 0) ms << ", ";
+                    ms << metaParts[i];
+                }
+                return ms.str();
+            }();
+
             allRows.push_back(r);
             cursor = info.position + info.playTime;
         }
@@ -157,7 +199,8 @@ int ClipsListCommand::execute()
                     << "\", \"position\": \"" << r.position
                     << "\", \"duration\": \"" << r.duration
                     << "\", \"in\": \"" << r.clipIn
-                    << "\", \"out\": \"" << r.clipOut << "\"}";
+                    << "\", \"out\": \"" << r.clipOut
+                    << "\", \"metadata\": \"" << r.metadata << "\"}";
             }
             out << "\n    ]\n  }";
         }
@@ -168,7 +211,7 @@ int ClipsListCommand::execute()
         m_app.log("Resolution: " + std::to_string(doc->width()) + "x" + std::to_string(doc->height()) +
                   "  FPS: " + std::to_string(static_cast<int>(fps)) + "/1  Tracks: " + std::to_string(trackCount) + "\n");
 
-        size_t maxId = 2, maxAsset = 10, maxPos = 8, maxDur = 8, maxIn = 4, maxOut = 4;
+        size_t maxId = 2, maxAsset = 10, maxPos = 8, maxDur = 8, maxIn = 4, maxOut = 4, maxMeta = 8;
         for (auto &r : allRows) {
             std::string idStr = r.id < 0 ? " -" : std::to_string(r.id);
             maxId    = std::max(maxId,    idStr.length());
@@ -177,6 +220,7 @@ int ClipsListCommand::execute()
             maxDur   = std::max(maxDur,   r.duration.length());
             maxIn    = std::max(maxIn,    r.clipIn.length());
             maxOut   = std::max(maxOut,   r.clipOut.length());
+            maxMeta  = std::max(maxMeta,  r.metadata.length());
         }
 
         auto printTrackHeader = [&](int tid, bool isAudio) {
@@ -190,7 +234,8 @@ int ClipsListCommand::execute()
                 << std::setw(static_cast<int>(maxPos + 2)) << "Position"
                 << std::setw(static_cast<int>(maxDur + 2)) << "Duration"
                 << std::setw(static_cast<int>(maxIn + 2)) << "In"
-                << "Out";
+                << std::setw(static_cast<int>(maxOut + 2)) << "Out"
+                << "Metadata";
             m_app.log(hdr.str());
         };
 
@@ -230,7 +275,8 @@ int ClipsListCommand::execute()
                      << std::setw(static_cast<int>(maxPos + 2))   << r.position
                      << std::setw(static_cast<int>(maxDur + 2))   << r.duration
                      << std::setw(static_cast<int>(maxIn + 2))    << r.clipIn
-                     << r.clipOut;
+                     << std::setw(static_cast<int>(maxOut + 2))   << r.clipOut
+                     << r.metadata;
                 m_app.log(line.str());
             }
         }

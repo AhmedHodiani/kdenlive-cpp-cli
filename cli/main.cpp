@@ -12,6 +12,7 @@
 #include "commands/remove_track.h"
 #include "commands/list_profiles.h"
 #include "commands/assets.h"
+#include "commands/clips.h"
 
 int main(int argc, char* argv[])
 {
@@ -34,12 +35,14 @@ int main(int argc, char* argv[])
     RemoveTrackCommand removeTrackCmd(kapp);
     ListProfilesCommand listProfilesCmd(kapp);
     AssetsCommand assetsCmd(kapp);
+    ClipsCommand clipsCmd(kapp);
 
     createCmd.registerCommand(cli);
     addTrackCmd.registerCommand(cli);
     removeTrackCmd.registerCommand(cli);
     listProfilesCmd.registerCommand(cli);
     assetsCmd.registerCommand(cli);
+    clipsCmd.registerCommand(cli);
 
     CLI11_PARSE(cli, argc, argv);
 

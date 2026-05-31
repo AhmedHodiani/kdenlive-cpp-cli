@@ -15,4 +15,5 @@ private:
     int m_videoTracks = 1;
     int m_audioTracks = 1;
     std::string m_outputDir;
+    std::string m_profile;
 };

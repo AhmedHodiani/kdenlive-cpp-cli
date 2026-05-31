@@ -1,9 +1,11 @@
 #include "create.h"
 #include "../utils/headless.h"
 
+#include "core.h"
 #include "doc/kdenlivedoc.h"
 #include "doc/docundostack.hpp"
 #include "project/projectmanager.h"
+#include "profiles/profilerepository.hpp"
 
 #include <QDir>
 #include <QTemporaryFile>
@@ -33,11 +35,14 @@ void CreateCommand::registerCommand(CLI::App& app)
     cmd->add_option("--video-tracks", m_videoTracks, "Number of video tracks")->default_val(1);
     cmd->add_option("--audio-tracks", m_audioTracks, "Number of audio tracks")->default_val(1);
     cmd->add_option("--output", m_outputDir, "Output directory")->default_val(QDir::currentPath().toStdString());
+    cmd->add_option("--profile", m_profile, "Profile path or description (use list-profiles to see options)");
 
     cmd->footer(R"(
 Examples:
   kdenlive-cpp-cli create myproject
   kdenlive-cpp-cli create myproject --video-tracks 3 --audio-tracks 2
+  kdenlive-cpp-cli create myproject --profile dv_pal
+  kdenlive-cpp-cli create myproject --profile "HD 1080p 25 fps"
   kdenlive-cpp-cli create myproject --output ~/projects/)");
 
     cmd->callback([this]() { m_app.setExitCode(execute()); });
@@ -48,6 +53,37 @@ int CreateCommand::execute()
     if (!m_app.init()) return 1;
 
     m_app.logDebug("Creating project: " + m_name);
+
+    if (!m_profile.empty()) {
+        const auto profiles = ProfileRepository::get()->getAllProfiles();
+        QString resolvedPath;
+        const QString input = QString::fromStdString(m_profile);
+
+        for (const auto& p : profiles) {
+            if (p.second == input) {
+                resolvedPath = p.second;
+                break;
+            }
+        }
+
+        if (resolvedPath.isEmpty()) {
+            for (const auto& p : profiles) {
+                if (p.first.contains(input, Qt::CaseInsensitive)) {
+                    resolvedPath = p.second;
+                    break;
+                }
+            }
+        }
+
+        if (resolvedPath.isEmpty()) {
+            m_app.logError("Profile not found: " + m_profile + "\n"
+                           "Use 'list-profiles' to see available profiles.");
+            return 1;
+        }
+
+        pCore->setCurrentProfile(resolvedPath);
+        m_app.logDebug("Using profile: " + resolvedPath.toStdString());
+    }
 
     auto undoStack = std::make_shared<DocUndoStack>(nullptr);
     KdenliveDoc document(undoStack, {m_audioTracks, m_videoTracks});

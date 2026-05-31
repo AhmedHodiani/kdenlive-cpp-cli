@@ -131,15 +131,15 @@ int CreateCommand::execute()
     auto timeline = pCore->projectManager()->getTimeline();
     if (timeline) {
         int nameIdx = 0;
-        for (int i = 0; i < m_videoTracks; ++i) {
-            int trackId = -1;
-            timeline->requestTrackInsertion(-1, trackId,
-                                            makeTrackName(QStringLiteral("Video"), nameIdx++), false);
-        }
         for (int i = 0; i < m_audioTracks; ++i) {
             int trackId = -1;
             timeline->requestTrackInsertion(-1, trackId,
                                             makeTrackName(QStringLiteral("Audio"), nameIdx++), true);
+        }
+        for (int i = 0; i < m_videoTracks; ++i) {
+            int trackId = -1;
+            timeline->requestTrackInsertion(-1, trackId,
+                                            makeTrackName(QStringLiteral("Video"), nameIdx++), false);
         }
     }
 

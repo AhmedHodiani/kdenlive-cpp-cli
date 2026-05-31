@@ -269,61 +269,68 @@ int ClipsCommand::doList()
     }
 
     const int trackCount = timeline->getTracksCount();
-    std::vector<int> videoTrackIds, audioTrackIds;
-    for (int pos = 0; pos < trackCount; ++pos) {
-        int tid = timeline->getTrackIndexFromPosition(pos);
-        if (filterTrackId >= 0 && tid != filterTrackId) continue;
-        if (timeline->isAudioTrack(tid)) {
-            audioTrackIds.push_back(tid);
-        } else {
-            videoTrackIds.push_back(tid);
-        }
-    }
 
-    int videoSeq = 1, audioSeq = 1;
     struct Row {
-        int id;
-        std::string asset, position, duration, effects;
+        int id;           // -1 for gap rows
+        std::string asset, position, duration;
         int trackId;
         int sortPos;
     };
+    std::vector<Row> allRows;
 
-    auto sectionRows = [&](const std::vector<int> &trackIds, int &seq, const char *label) -> std::vector<Row> {
-        std::vector<Row> rows;
-        for (int tid : trackIds) {
-            auto clips = timeline->getItemsInRange(tid, 0, -1, false);
-            std::vector<std::pair<int, ItemInfo>> sorted;
-            for (int cid : clips) {
-                sorted.push_back({cid, timeline->getItemInfo(cid)});
-            }
-            std::sort(sorted.begin(), sorted.end(),
-                      [](auto &a, auto &b) { return a.second.position < b.second.position; });
-            for (auto &[cid, info] : sorted) {
-                QString asset = timeline->getClipName(cid);
+    int seq = 0;
+    for (int pos = 0; pos < trackCount; ++pos) {
+        int tid = timeline->getTrackIndexFromPosition(pos);
+        if (filterTrackId >= 0 && tid != filterTrackId) continue;
 
-                Row r;
-                r.id       = cid;
-                r.asset    = asset.isEmpty() ? "(nothing)" : asset.toStdString();
-                r.position = tc.getDisplayTimecodeFromFrames(info.position, false).toStdString();
-                r.duration = tc.getDisplayTimecodeFromFrames(info.playTime, false).toStdString();
-                r.effects  = "";
-                r.trackId  = tid;
-                r.sortPos  = seq;
-                rows.push_back(r);
-            }
-            ++seq;
+        auto clips = timeline->getItemsInRange(tid, 0, -1, false);
+        std::vector<ItemInfo> sorted;
+        for (int cid : clips) {
+            sorted.push_back(timeline->getItemInfo(cid));
         }
-        return rows;
-    };
+        std::sort(sorted.begin(), sorted.end(),
+                  [](auto &a, auto &b) { return a.position < b.position; });
 
-    auto videoRows = sectionRows(videoTrackIds, videoSeq, "Video");
-    auto audioRows = sectionRows(audioTrackIds, audioSeq, "Audio");
-    auto allRows = videoRows;
-    allRows.insert(allRows.end(), audioRows.begin(), audioRows.end());
+        int cursor = 0;
+        for (auto &info : sorted) {
+            if (info.position > cursor) {
+                Row gap;
+                gap.id       = -1;
+                gap.asset    = "(no clips)";
+                gap.position = tc.getDisplayTimecodeFromFrames(cursor, false).toStdString();
+                gap.duration = tc.getDisplayTimecodeFromFrames(info.position - cursor, false).toStdString();
+                gap.trackId  = tid;
+                gap.sortPos  = seq;
+                allRows.push_back(gap);
+            }
+            Row r;
+            r.id       = timeline->getItemInfo(info.itemId).itemId; // same as info.itemId
+            QString asset = timeline->getClipName(info.itemId);
+            r.asset    = asset.isEmpty() ? "(no clips)" : asset.toStdString();
+            r.position = tc.getDisplayTimecodeFromFrames(info.position, false).toStdString();
+            r.duration = tc.getDisplayTimecodeFromFrames(info.playTime, false).toStdString();
+            r.trackId  = tid;
+            r.sortPos  = seq;
+            allRows.push_back(r);
+            cursor = info.position + info.playTime;
+        }
+        ++seq;
+    }
 
-    if (allRows.empty()) {
-        m_app.log(m_trackName.empty() ? "No clips on timeline"
-                                      : ("No clips on track \"" + m_trackName + "\""));
+    if (allRows.empty() && filterTrackId < 0) {
+        std::ostringstream out;
+        out << "Resolution: " << doc->width() << "x" << doc->height()
+            << "  FPS: " << static_cast<int>(pCore->getCurrentFps())
+            << "/1  Tracks: " << trackCount << "\n\n";
+        for (int pos = 0; pos < trackCount; ++pos) {
+            int tid = timeline->getTrackIndexFromPosition(pos);
+            QString tname = timeline->getTrackProperty(tid, QStringLiteral("kdenlive:track_name")).toString();
+            if (tname.isEmpty()) tname = QStringLiteral("Track %1").arg(tid);
+            bool isAudio = timeline->isAudioTrack(tid);
+            out << (isAudio ? "Audio — " : "Video — ") << tname.toStdString() << "\n"
+                << "  (no clips in track)\n\n";
+        }
+        m_app.log(out.str());
         cli::headless::closeProject();
         return 0;
     }
@@ -333,13 +340,13 @@ int ClipsCommand::doList()
         out << "[\n";
         bool first = true;
         for (auto &r : allRows) {
+            if (r.id < 0) continue; // skip gaps in JSON
             if (!first) out << ",\n";
             first = false;
             out << "  {\"id\": " << r.id
                 << ", \"asset\": \"" << r.asset
                 << "\", \"position\": \"" << r.position
                 << "\", \"duration\": \"" << r.duration
-                << "\", \"effects\": \"" << r.effects
                 << "\", \"track\": \"" << timeline->getTrackProperty(r.trackId, QStringLiteral("kdenlive:track_name")).toString().toStdString()
                 << "\"}";
         }
@@ -350,33 +357,67 @@ int ClipsCommand::doList()
         m_app.log("Resolution: " + std::to_string(doc->width()) + "x" + std::to_string(doc->height()) +
                   "  FPS: " + std::to_string(static_cast<int>(fps)) + "/1  Tracks: " + std::to_string(trackCount) + "\n");
 
-        size_t maxId = 0, maxAsset = 0, maxPos = 0, maxDur = 0;
+        size_t maxId = 2, maxAsset = 10, maxPos = 8, maxDur = 8;
         for (auto &r : allRows) {
-            maxId    = std::max(maxId,    std::to_string(r.id).length());
+            std::string idStr = r.id < 0 ? " -" : std::to_string(r.id);
+            maxId    = std::max(maxId,    idStr.length());
             maxAsset = std::max(maxAsset, r.asset.length());
             maxPos   = std::max(maxPos,   r.position.length());
             maxDur   = std::max(maxDur,   r.duration.length());
         }
 
-        int lastSort = -1;
-        for (auto &r : allRows) {
-            if (r.sortPos != lastSort) {
-                lastSort = r.sortPos;
-                QString tname = timeline->getTrackProperty(r.trackId, QStringLiteral("kdenlive:track_name")).toString();
-                if (tname.isEmpty()) tname = QStringLiteral("Track %1").arg(r.trackId);
-                bool isAudio = timeline->isAudioTrack(r.trackId);
-                m_app.log((isAudio ? "Audio — " : "Video — ") + tname.toStdString());
-                if (isAudio) {} // audio tracks below
+        auto printTrackHeader = [&](int tid, bool isAudio) {
+            QString tname = timeline->getTrackProperty(tid, QStringLiteral("kdenlive:track_name")).toString();
+            if (tname.isEmpty()) tname = QStringLiteral("Track %1").arg(tid);
+            m_app.log((isAudio ? "Audio — " : "Video — ") + tname.toStdString());
+            std::ostringstream hdr;
+            hdr << std::left
+                << std::setw(static_cast<int>(maxId + 2)) << " #"
+                << std::setw(static_cast<int>(maxAsset + 2)) << "Asset Name"
+                << std::setw(static_cast<int>(maxPos + 2)) << "Position"
+                << "Duration";
+            m_app.log(hdr.str());
+        };
+
+        int shownSeq = -1;
+        for (int pos = 0; pos < trackCount; ++pos) {
+            int tid = timeline->getTrackIndexFromPosition(pos);
+            if (filterTrackId >= 0 && tid != filterTrackId) continue;
+
+            bool hasRows = false;
+            for (auto &r : allRows) {
+                if (r.trackId == tid) { hasRows = true; break; }
             }
-            std::ostringstream line;
-            line << std::left
-                 << std::setw(static_cast<int>(maxId + 2))    << r.id
-                 << std::setw(static_cast<int>(maxAsset + 2)) << r.asset
-                 << std::setw(static_cast<int>(maxPos + 2))   << r.position
-                 << std::setw(static_cast<int>(maxDur + 2))   << r.duration
-                 << r.effects;
-            m_app.log(line.str());
+
+            if (!hasRows) {
+                if (shownSeq >= 0) m_app.log("");
+                shownSeq = pos;
+                QString tname = timeline->getTrackProperty(tid, QStringLiteral("kdenlive:track_name")).toString();
+                if (tname.isEmpty()) tname = QStringLiteral("Track %1").arg(tid);
+                bool isAudio = timeline->isAudioTrack(tid);
+                m_app.log((isAudio ? "Audio — " : "Video — ") + tname.toStdString());
+                m_app.log("  (no clips in track)");
+                continue;
+            }
+
+            for (auto &r : allRows) {
+                if (r.trackId != tid) continue;
+                if (shownSeq < pos) {
+                    if (shownSeq >= 0) m_app.log("");
+                    shownSeq = pos;
+                    printTrackHeader(tid, timeline->isAudioTrack(tid));
+                }
+                std::ostringstream line;
+                line << std::left
+                     << std::setw(static_cast<int>(maxId + 2))
+                     << (r.id < 0 ? " -" : std::to_string(r.id))
+                     << std::setw(static_cast<int>(maxAsset + 2)) << r.asset
+                     << std::setw(static_cast<int>(maxPos + 2))   << r.position
+                     << r.duration;
+                m_app.log(line.str());
+            }
         }
+        m_app.log("");
     }
 
     cli::headless::closeProject();

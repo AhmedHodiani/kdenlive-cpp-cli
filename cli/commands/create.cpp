@@ -6,10 +6,33 @@
 #include "doc/docundostack.hpp"
 #include "project/projectmanager.h"
 #include "profiles/profilerepository.hpp"
+#include "timeline2/model/timelineitemmodel.hpp"
 
 #include <QDir>
 #include <QTemporaryFile>
 #include <QDomDocument>
+
+static QStringList s_animals = {QStringLiteral("Lion"),  QStringLiteral("Eagle"), QStringLiteral("Wolf"),  QStringLiteral("Fox"),
+                                     QStringLiteral("Bear"),  QStringLiteral("Owl"),   QStringLiteral("Hawk"),  QStringLiteral("Lynx"),
+                                     QStringLiteral("Tiger"), QStringLiteral("Deer"),  QStringLiteral("Shark"), QStringLiteral("Dolphin"),
+                                     QStringLiteral("Raven"), QStringLiteral("Falcon"), QStringLiteral("Cobra"), QStringLiteral("Panda"),
+                                     QStringLiteral("Otter"), QStringLiteral("Viper"), QStringLiteral("Badger"), QStringLiteral("Crane")};
+static QStringList s_colors  = {QStringLiteral("Red"),  QStringLiteral("Blue"),   QStringLiteral("Green"), QStringLiteral("Gold"),
+                                     QStringLiteral("Silver"), QStringLiteral("White"), QStringLiteral("Black"), QStringLiteral("Amber"),
+                                     QStringLiteral("Cyan"), QStringLiteral("Jade")};
+static QStringList s_traits  = {QStringLiteral("Brave"), QStringLiteral("Calm"),  QStringLiteral("Wild"),  QStringLiteral("Wise"),
+                                     QStringLiteral("Swift"), QStringLiteral("Bold"),  QStringLiteral("Sharp"), QStringLiteral("Dark"),
+                                     QStringLiteral("Bright"), QStringLiteral("Keen"),  QStringLiteral("Noble"), QStringLiteral("Silent"),
+                                     QStringLiteral("Fierce"), QStringLiteral("Clever"), QStringLiteral("Proud")};
+
+static QString makeTrackName(const QString &type, int index)
+{
+    if (index < 0) return type;
+    const int animalIdx = index % s_animals.size();
+    const int colorIdx  = index % s_colors.size();
+    const int traitIdx  = index % s_traits.size();
+    return QStringLiteral("%1 %2 %3 %4").arg(type, s_traits[traitIdx], s_colors[colorIdx], s_animals[animalIdx]);
+}
 
 static QByteArray addKdenliveDocVersion(const QByteArray& xml)
 {
@@ -86,7 +109,7 @@ int CreateCommand::execute()
     }
 
     auto undoStack = std::make_shared<DocUndoStack>(nullptr);
-    KdenliveDoc document(undoStack, {m_audioTracks, m_videoTracks});
+    KdenliveDoc document(undoStack, {0, 0});
     QByteArray xml = addKdenliveDocVersion(document.getAndClearProjectXml());
 
     QTemporaryFile tempFile;
@@ -103,6 +126,21 @@ int CreateCommand::execute()
         m_app.logError("Failed to load project template");
         QFile::remove(tempPath);
         return 1;
+    }
+
+    auto timeline = pCore->projectManager()->getTimeline();
+    if (timeline) {
+        int nameIdx = 0;
+        for (int i = 0; i < m_videoTracks; ++i) {
+            int trackId = -1;
+            timeline->requestTrackInsertion(-1, trackId,
+                                            makeTrackName(QStringLiteral("Video"), nameIdx++), false);
+        }
+        for (int i = 0; i < m_audioTracks; ++i) {
+            int trackId = -1;
+            timeline->requestTrackInsertion(-1, trackId,
+                                            makeTrackName(QStringLiteral("Audio"), nameIdx++), true);
+        }
     }
 
     QDir().mkpath(QString::fromStdString(m_outputDir));

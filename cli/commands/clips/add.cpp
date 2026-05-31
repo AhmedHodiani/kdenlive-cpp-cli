@@ -124,8 +124,27 @@ int ClipsAddCommand::execute()
         return 1;
     }
 
+    // Use getClipByPosition — the Kdenlive-native way to find a clip's
+    // canonical runtime ID by its track+position. requestClipInsertion's
+    // output parameter is a transient ID that may be reassigned after save.
+    int actualId = clipId;
+    // Try both Kdenlive-native lookup methods (which one works depends on state)
+    int byPos = timeline->getClipByPosition(trackId, position);
+    int byStart = timeline->getClipByStartPosition(trackId, position);
+    if (byPos >= 0) actualId = byPos;
+    else if (byStart >= 0) actualId = byStart;
+    else {
+        // Fallback: scan all items on this track
+        for (int cid : timeline->getItemsInRange(trackId, 0, -1, false)) {
+            if (timeline->getItemPosition(cid) == position) {
+                actualId = cid;
+                break;
+            }
+        }
+    }
+
     const QString posStr = tc.getDisplayTimecodeFromFrames(position, false);
-    m_app.log("Added clip " + std::to_string(clipId) + " at " + posStr.toStdString());
+    m_app.log("Added clip " + std::to_string(actualId) + " at " + posStr.toStdString());
     m_app.logDebug("Bin ID: " + binId.toStdString() + "  Track ID: " + std::to_string(trackId));
     return 0;
 }

@@ -45,8 +45,8 @@ int ClipsAddCommand::execute()
 
     cli::headless::ProjectSession session;
 
-    double fps = pCore->getCurrentFps();
-    int position = cli::timecode::parseTimecode(m_position, fps);
+    double projectFps = pCore->getCurrentFps();
+    int position = cli::timecode::parseTimecode(m_position, projectFps);
     if (position < 0) {
         m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS.mmm)");
         return 1;
@@ -76,6 +76,13 @@ int ClipsAddCommand::execute()
         return 1;
     }
 
+    double sourceFps = projectFps;
+    auto binClip = model->getClipByBinID(binId);
+    if (binClip) {
+        double origFps = binClip->getOriginalFps();
+        if (origFps > 0) sourceFps = origFps;
+    }
+
     QString binClipId = binId;
     if (m_audioOnly)  binClipId.prepend(QLatin1Char('A'));
     if (m_videoOnly)  binClipId.prepend(QLatin1Char('V'));
@@ -85,7 +92,7 @@ int ClipsAddCommand::execute()
         int outFrames = -1;
 
         if (!m_inPoint.empty()) {
-            inFrames = cli::timecode::parseTimecode(m_inPoint, fps);
+            inFrames = cli::timecode::parseTimecode(m_inPoint, sourceFps);
             if (inFrames < 0) {
                 m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS.mmm)");
                 return 1;
@@ -93,7 +100,7 @@ int ClipsAddCommand::execute()
         }
 
         if (!m_outPoint.empty()) {
-            outFrames = cli::timecode::parseTimecode(m_outPoint, fps);
+            outFrames = cli::timecode::parseTimecode(m_outPoint, sourceFps);
             if (outFrames < 0) {
                 m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS.mmm)");
                 return 1;
@@ -142,7 +149,7 @@ int ClipsAddCommand::execute()
         }
     }
 
-    const std::string posStr = cli::timecode::framesToTimecode(position, fps);
+    const std::string posStr = cli::timecode::framesToTimecode(position, projectFps);
     m_app.log("Added clip " + std::to_string(actualId) + " at " + posStr);
     m_app.logDebug("Bin ID: " + binId.toStdString() + "  Track ID: " + std::to_string(trackId));
     return 0;

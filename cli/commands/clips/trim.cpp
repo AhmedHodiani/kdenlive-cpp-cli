@@ -3,8 +3,10 @@
 #include "../../utils/headless.h"
 #include "../../utils/timecode_utils.h"
 
-#include "timeline2/model/timelineitemmodel.hpp"
+#include "bin/projectclip.h"
+#include "bin/projectitemmodel.h"
 #include "core.h"
+#include "timeline2/model/timelineitemmodel.hpp"
 
 ClipsTrimCommand::ClipsTrimCommand(KdenliveApp& app) : m_app(app) {}
 
@@ -38,26 +40,6 @@ int ClipsTrimCommand::execute()
     const QString filePath = QString::fromStdString(m_filePath);
 
     cli::headless::ProjectSession session;
-
-    double fps = pCore->getCurrentFps();
-    int newInFrames  = -1;
-    int newOutFrames = -1;
-
-    if (!m_inPoint.empty()) {
-        newInFrames = cli::timecode::parseTimecode(m_inPoint, fps);
-        if (newInFrames < 0) {
-            m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS.mmm)");
-            return 1;
-        }
-    }
-    if (!m_outPoint.empty()) {
-        newOutFrames = cli::timecode::parseTimecode(m_outPoint, fps);
-        if (newOutFrames < 0) {
-            m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS.mmm)");
-            return 1;
-        }
-    }
-
     if (!session.open(filePath)) {
         m_app.logError("Failed to open project: " + m_filePath);
         return 1;
@@ -74,6 +56,34 @@ int ClipsTrimCommand::execute()
         return 1;
     }
 
+    double projectFps = pCore->getCurrentFps();
+    double sourceFps = projectFps;
+    const QString binId = timeline->getClipBinId(m_clipId);
+    auto model = session.itemModel();
+    auto binClip = model->getClipByBinID(binId);
+    if (binClip) {
+        double origFps = binClip->getOriginalFps();
+        if (origFps > 0) sourceFps = origFps;
+    }
+
+    int newInFrames  = -1;
+    int newOutFrames = -1;
+
+    if (!m_inPoint.empty()) {
+        newInFrames = cli::timecode::parseTimecode(m_inPoint, sourceFps);
+        if (newInFrames < 0) {
+            m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS.mmm)");
+            return 1;
+        }
+    }
+    if (!m_outPoint.empty()) {
+        newOutFrames = cli::timecode::parseTimecode(m_outPoint, sourceFps);
+        if (newOutFrames < 0) {
+            m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS.mmm)");
+            return 1;
+        }
+    }
+
     int curIn   = timeline->getClipIn(m_clipId);
     int curPlay = timeline->getClipPlaytime(m_clipId);
     int curOut  = curIn + curPlay;
@@ -84,7 +94,7 @@ int ClipsTrimCommand::execute()
     if (!m_inPoint.empty()) {
         if (newInFrames >= curOut) {
             m_app.logError("--in must be before current out-point (" +
-                           cli::timecode::framesToTimecode(curOut, fps) + ")");
+                           cli::timecode::framesToTimecode(curOut, projectFps) + ")");
             return 1;
         }
         newPlaytime = curOut - newInFrames;
@@ -92,7 +102,7 @@ int ClipsTrimCommand::execute()
     } else {
         if (newOutFrames <= curIn) {
             m_app.logError("--out must be after current in-point (" +
-                           cli::timecode::framesToTimecode(curIn, fps) + ")");
+                           cli::timecode::framesToTimecode(curIn, projectFps) + ")");
             return 1;
         }
         newPlaytime = newOutFrames - curIn;

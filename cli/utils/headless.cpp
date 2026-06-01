@@ -4,7 +4,6 @@
 #include "timeline2/model/timelineitemmodel.hpp"
 #include "bin/projectitemmodel.h"
 #include "doc/kdenlivedoc.h"
-#include "utils/timecode.h"
 
 #include <QCoreApplication>
 #include <QUrl>
@@ -72,11 +71,6 @@ std::shared_ptr<TimelineItemModel> ProjectSession::timeline()
 std::shared_ptr<ProjectItemModel> ProjectSession::itemModel()
 {
     return pCore->projectItemModel();
-}
-
-Timecode ProjectSession::timecode() const
-{
-    return pCore->timecode();
 }
 
 KdenliveDoc* ProjectSession::currentDoc() const

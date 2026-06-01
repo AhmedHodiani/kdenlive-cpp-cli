@@ -2,13 +2,12 @@
 
 #include <string>
 
-class Timecode;
-
 namespace cli {
 namespace timecode {
 
-// Returns frame count or -1 if the string is not a valid HH:MM:SS:FF timecode.
-int parseTimecode(const Timecode& tc, const std::string& tcStr);
+int parseTimecode(const std::string& tcStr, double fps);
+
+std::string framesToTimecode(int frames, double fps);
 
 } // namespace timecode
 } // namespace cli

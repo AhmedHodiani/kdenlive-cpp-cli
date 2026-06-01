@@ -4,7 +4,7 @@
 #include "../../utils/timecode_utils.h"
 
 #include "timeline2/model/timelineitemmodel.hpp"
-#include "utils/timecode.h"
+#include "core.h"
 
 ClipsTrimCommand::ClipsTrimCommand(KdenliveApp& app) : m_app(app) {}
 
@@ -13,15 +13,15 @@ void ClipsTrimCommand::registerCommand(CLI::App& app)
     auto* cmd = app.add_subcommand("trim", "Trim a clip's in or out point");
     cmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
     cmd->add_option("id", m_clipId, "Clip ID")->required();
-    auto* inOpt  = cmd->add_option("--in", m_inPoint, "New source in-point (HH:MM:SS:FF)");
-    auto* outOpt = cmd->add_option("--out", m_outPoint, "New source out-point (HH:MM:SS:FF)");
+    auto* inOpt  = cmd->add_option("--in", m_inPoint, "New source in-point (HH:MM:SS.mmm)");
+    auto* outOpt = cmd->add_option("--out", m_outPoint, "New source out-point (HH:MM:SS.mmm)");
     inOpt->excludes(outOpt);
     outOpt->excludes(inOpt);
 
     cmd->footer(std::string(R"(
 Examples:
-  kdenlive-cpp-cli clips trim proj.kdenlive 3 --in 00:00:02:00
-  kdenlive-cpp-cli clips trim proj.kdenlive 3 --out 00:00:10:00)") + cli::clips::CLIP_ID_LIFECYCLE);
+  kdenlive-cpp-cli clips trim proj.kdenlive 3 --in 00:00:02.000
+  kdenlive-cpp-cli clips trim proj.kdenlive 3 --out 00:00:10.000)") + cli::clips::CLIP_ID_LIFECYCLE);
 
     cmd->callback([this]() { m_app.setExitCode(execute()); });
 }
@@ -39,21 +39,21 @@ int ClipsTrimCommand::execute()
 
     cli::headless::ProjectSession session;
 
-    const Timecode tc = session.timecode();
+    double fps = pCore->getCurrentFps();
     int newInFrames  = -1;
     int newOutFrames = -1;
 
     if (!m_inPoint.empty()) {
-        newInFrames = cli::timecode::parseTimecode(tc, m_inPoint);
+        newInFrames = cli::timecode::parseTimecode(m_inPoint, fps);
         if (newInFrames < 0) {
-            m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS:FF)");
+            m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS.mmm)");
             return 1;
         }
     }
     if (!m_outPoint.empty()) {
-        newOutFrames = cli::timecode::parseTimecode(tc, m_outPoint);
+        newOutFrames = cli::timecode::parseTimecode(m_outPoint, fps);
         if (newOutFrames < 0) {
-            m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS:FF)");
+            m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS.mmm)");
             return 1;
         }
     }
@@ -84,7 +84,7 @@ int ClipsTrimCommand::execute()
     if (!m_inPoint.empty()) {
         if (newInFrames >= curOut) {
             m_app.logError("--in must be before current out-point (" +
-                           tc.getDisplayTimecodeFromFrames(curOut, false).toStdString() + ")");
+                           cli::timecode::framesToTimecode(curOut, fps) + ")");
             return 1;
         }
         newPlaytime = curOut - newInFrames;
@@ -92,7 +92,7 @@ int ClipsTrimCommand::execute()
     } else {
         if (newOutFrames <= curIn) {
             m_app.logError("--out must be after current in-point (" +
-                           tc.getDisplayTimecodeFromFrames(curIn, false).toStdString() + ")");
+                           cli::timecode::framesToTimecode(curIn, fps) + ")");
             return 1;
         }
         newPlaytime = newOutFrames - curIn;

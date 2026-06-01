@@ -5,7 +5,6 @@
 
 class TimelineItemModel;
 class ProjectItemModel;
-class Timecode;
 class KdenliveDoc;
 
 namespace cli {
@@ -29,7 +28,6 @@ public:
     // Accessors (only valid after successful open())
     std::shared_ptr<TimelineItemModel> timeline();
     std::shared_ptr<ProjectItemModel> itemModel();
-    Timecode timecode() const;
     KdenliveDoc* currentDoc() const;
 
 private:

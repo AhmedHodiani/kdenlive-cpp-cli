@@ -2,6 +2,7 @@
 #include "utils.h"
 #include "../../utils/headless.h"
 #include "../../utils/track.h"
+#include "../../utils/timecode_utils.h"
 
 #include "core.h"
 #include "doc/kdenlivedoc.h"
@@ -10,7 +11,6 @@
 #include "effects/effectsrepository.hpp"
 #include "timeline2/model/timelineitemmodel.hpp"
 #include "timeline2/model/trackmodel.hpp"
-#include "utils/timecode.h"
 
 #include <sstream>
 #include <iomanip>
@@ -49,7 +49,7 @@ int ClipsListCommand::execute()
         return 1;
     }
 
-    const Timecode tc = session.timecode();
+    const double fps = pCore->getCurrentFps();
     auto doc = session.currentDoc();
 
     int filterTrackId = -1;
@@ -90,8 +90,8 @@ int ClipsListCommand::execute()
                 Row gap;
                 gap.id       = -1;
                 gap.asset    = "(no clips)";
-                gap.position = tc.getDisplayTimecodeFromFrames(cursor, false).toStdString();
-                gap.duration = tc.getDisplayTimecodeFromFrames(info.position - cursor, false).toStdString();
+                gap.position = cli::timecode::framesToTimecode(cursor, fps);
+                gap.duration = cli::timecode::framesToTimecode(info.position - cursor, fps);
                 gap.trackId  = tid;
                 gap.sortPos  = seq;
                 gap.clipIn   = "-";
@@ -103,11 +103,11 @@ int ClipsListCommand::execute()
             r.id       = timeline->getItemInfo(info.itemId).itemId;
             QString asset = timeline->getClipName(info.itemId);
             r.asset    = asset.isEmpty() ? "(no clips)" : asset.toStdString();
-            r.position = tc.getDisplayTimecodeFromFrames(info.position, false).toStdString();
-            r.duration = tc.getDisplayTimecodeFromFrames(info.playTime, false).toStdString();
+            r.position = cli::timecode::framesToTimecode(info.position, fps);
+            r.duration = cli::timecode::framesToTimecode(info.playTime, fps);
             int inFrame = timeline->getClipIn(info.itemId);
-            r.clipIn   = tc.getDisplayTimecodeFromFrames(inFrame, false).toStdString();
-            r.clipOut  = tc.getDisplayTimecodeFromFrames(inFrame + info.playTime, false).toStdString();
+            r.clipIn   = cli::timecode::framesToTimecode(inFrame, fps);
+            r.clipOut  = cli::timecode::framesToTimecode(inFrame + info.playTime, fps);
             r.trackId  = tid;
             r.sortPos  = seq;
 
@@ -156,8 +156,8 @@ int ClipsListCommand::execute()
 
     if (allRows.empty() && filterTrackId < 0) {
         std::ostringstream out;
-        out << "Resolution: " << doc->width() << "x" << doc->height()
-            << "  FPS: " << static_cast<int>(pCore->getCurrentFps())
+            out << "Resolution: " << doc->width() << "x" << doc->height()
+            << "  FPS: " << static_cast<int>(fps)
             << "/1  Tracks: " << trackCount << "\n\n";
         for (int pos = 0; pos < trackCount; ++pos) {
             int tid = timeline->getTrackIndexFromPosition(pos);
@@ -207,7 +207,6 @@ int ClipsListCommand::execute()
         out << "\n]\n";
         m_app.log(out.str());
     } else {
-        double fps = pCore->getCurrentFps();
         m_app.log("Resolution: " + std::to_string(doc->width()) + "x" + std::to_string(doc->height()) +
                   "  FPS: " + std::to_string(static_cast<int>(fps)) + "/1  Tracks: " + std::to_string(trackCount) + "\n");
 

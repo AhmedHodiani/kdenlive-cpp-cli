@@ -4,7 +4,7 @@
 #include "../../utils/track.h"
 
 #include "timeline2/model/timelineitemmodel.hpp"
-#include "utils/timecode.h"
+#include "core.h"
 
 ClipsMoveCommand::ClipsMoveCommand(KdenliveApp& app) : m_app(app) {}
 
@@ -14,13 +14,13 @@ void ClipsMoveCommand::registerCommand(CLI::App& app)
     cmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
     cmd->add_option("id", m_clipId, "Clip ID")->required();
     cmd->add_option("to_track", m_trackName, "Target track name")->required();
-    cmd->add_option("to_position", m_position, "Target timeline position (HH:MM:SS:FF)")->required();
+    cmd->add_option("to_position", m_position, "Target timeline position (HH:MM:SS.mmm)")->required();
     cmd->add_flag("--no-mirror", m_noMirror, "Move only the clip, not its AV group");
 
     cmd->footer(R"(
 Examples:
-  kdenlive-cpp-cli clips move proj.kdenlive 3 "Video Brave Red Lion" 00:00:10:00
-  kdenlive-cpp-cli clips move proj.kdenlive 3 "Audio Calm Blue Eagle" 00:00:10:00 --no-mirror)");
+  kdenlive-cpp-cli clips move proj.kdenlive 3 "Video Brave Red Lion" 00:00:10.000
+  kdenlive-cpp-cli clips move proj.kdenlive 3 "Audio Calm Blue Eagle" 00:00:10.000 --no-mirror)");
 
     cmd->callback([this]() { m_app.setExitCode(execute()); });
 }
@@ -34,10 +34,10 @@ int ClipsMoveCommand::execute()
 
     cli::headless::ProjectSession session;
 
-    const Timecode tc = session.timecode();
-    int position = cli::timecode::parseTimecode(tc, m_position);
+    double fps = pCore->getCurrentFps();
+    int position = cli::timecode::parseTimecode(m_position, fps);
     if (position < 0) {
-        m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS:FF)");
+        m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS.mmm)");
         return 1;
     }
 
@@ -76,10 +76,10 @@ int ClipsMoveCommand::execute()
         return 1;
     }
 
-    const QString posStr = tc.getDisplayTimecodeFromFrames(position, false);
-    QString oldPosStr = tc.getDisplayTimecodeFromFrames(oldPos, false);
+    const std::string posStr = cli::timecode::framesToTimecode(position, fps);
+    std::string oldPosStr = cli::timecode::framesToTimecode(oldPos, fps);
     m_app.log("Moved clip " + std::to_string(m_clipId) + " to " + trackName.toStdString() +
-              " at " + posStr.toStdString());
-    m_app.logDebug("Old track: " + std::to_string(oldTrackId) + "  Old position: " + oldPosStr.toStdString());
+              " at " + posStr);
+    m_app.logDebug("Old track: " + std::to_string(oldTrackId) + "  Old position: " + oldPosStr);
     return 0;
 }

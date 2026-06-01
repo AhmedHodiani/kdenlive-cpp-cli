@@ -8,7 +8,6 @@
 #include "bin/projectclip.h"
 #include "core.h"
 #include "timeline2/model/timelineitemmodel.hpp"
-#include "utils/timecode.h"
 
 ClipsAddCommand::ClipsAddCommand(KdenliveApp& app) : m_app(app) {}
 
@@ -18,16 +17,16 @@ void ClipsAddCommand::registerCommand(CLI::App& app)
     cmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
     cmd->add_option("asset", m_assetName, "Name of the bin asset")->required();
     cmd->add_option("track", m_trackName, "Track name")->required();
-    cmd->add_option("position", m_position, "Timeline position (HH:MM:SS:FF)")->required();
+    cmd->add_option("position", m_position, "Timeline position (HH:MM:SS.mmm)")->required();
     cmd->add_flag("--audio-only", m_audioOnly, "Insert only the audio stream");
     cmd->add_flag("--video-only", m_videoOnly, "Insert only the video stream");
-    cmd->add_option("--in", m_inPoint, "Source in-point (HH:MM:SS:FF)");
-    cmd->add_option("--out", m_outPoint, "Source out-point (HH:MM:SS:FF)");
+    cmd->add_option("--in", m_inPoint, "Source in-point (HH:MM:SS.mmm)");
+    cmd->add_option("--out", m_outPoint, "Source out-point (HH:MM:SS.mmm)");
     cmd->footer(std::string(R"(
 Examples:
-  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Video Brave Red Lion" 00:00:00:00
-  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Audio Calm Blue Eagle" 00:00:00:00 --audio-only
-  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Video Brave Red Lion" 00:00:05:00 --in 00:00:02:00 --out 00:00:08:00)") + cli::clips::CLIP_ID_LIFECYCLE);
+  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Video Brave Red Lion" 00:00:00.000
+  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Audio Calm Blue Eagle" 00:00:00.000 --audio-only
+  kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Video Brave Red Lion" 00:00:05.000 --in 00:00:02.000 --out 00:00:08.000)") + cli::clips::CLIP_ID_LIFECYCLE);
     cmd->callback([this]() { m_app.setExitCode(execute()); });
 }
 
@@ -46,10 +45,10 @@ int ClipsAddCommand::execute()
 
     cli::headless::ProjectSession session;
 
-    const Timecode tc = session.timecode();
-    int position = cli::timecode::parseTimecode(tc, m_position);
+    double fps = pCore->getCurrentFps();
+    int position = cli::timecode::parseTimecode(m_position, fps);
     if (position < 0) {
-        m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS:FF)");
+        m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS.mmm)");
         return 1;
     }
 
@@ -86,17 +85,17 @@ int ClipsAddCommand::execute()
         int outFrames = -1;
 
         if (!m_inPoint.empty()) {
-            inFrames = cli::timecode::parseTimecode(tc, m_inPoint);
+            inFrames = cli::timecode::parseTimecode(m_inPoint, fps);
             if (inFrames < 0) {
-                m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS:FF)");
+                m_app.logError("Invalid timecode for --in: " + m_inPoint + " (expected HH:MM:SS.mmm)");
                 return 1;
             }
         }
 
         if (!m_outPoint.empty()) {
-            outFrames = cli::timecode::parseTimecode(tc, m_outPoint);
+            outFrames = cli::timecode::parseTimecode(m_outPoint, fps);
             if (outFrames < 0) {
-                m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS:FF)");
+                m_app.logError("Invalid timecode for --out: " + m_outPoint + " (expected HH:MM:SS.mmm)");
                 return 1;
             }
         } else {
@@ -143,8 +142,8 @@ int ClipsAddCommand::execute()
         }
     }
 
-    const QString posStr = tc.getDisplayTimecodeFromFrames(position, false);
-    m_app.log("Added clip " + std::to_string(actualId) + " at " + posStr.toStdString());
+    const std::string posStr = cli::timecode::framesToTimecode(position, fps);
+    m_app.log("Added clip " + std::to_string(actualId) + " at " + posStr);
     m_app.logDebug("Bin ID: " + binId.toStdString() + "  Track ID: " + std::to_string(trackId));
     return 0;
 }

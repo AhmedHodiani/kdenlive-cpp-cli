@@ -16,4 +16,7 @@ private:
     std::string m_trackName;
     std::string m_position;
     bool m_noMirror = false;
+    int m_snapToId = -1;
+    int m_snapBeforeId = -1;
+    double m_gap = 0.0;
 };

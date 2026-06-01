@@ -15,4 +15,7 @@ private:
     int m_clipId = -1;
     std::string m_inPoint;
     std::string m_outPoint;
+    int m_matchId = -1;
+    std::string m_extendTo;
+    int m_snapOutId = -1;
 };

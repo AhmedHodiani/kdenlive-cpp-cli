@@ -25,6 +25,7 @@ set(CLI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/trim.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/cut.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/extract_image.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/align.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_add.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_remove.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_list.cpp

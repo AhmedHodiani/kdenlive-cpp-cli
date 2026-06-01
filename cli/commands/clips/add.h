@@ -19,4 +19,7 @@ private:
     std::string m_outPoint;
     bool m_audioOnly = false;
     bool m_videoOnly = false;
+    int m_afterClipId = -1;
+    int m_beforeClipId = -1;
+    int m_alignClipId = -1;
 };

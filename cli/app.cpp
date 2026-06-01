@@ -4,6 +4,7 @@
 #include "bin/projectitemmodel.h"
 
 #include <QApplication>
+#include <cstdio>
 #include <iostream>
 #include <mlt++/MltFactory.h>
 #include <mlt++/MltRepository.h>
@@ -18,6 +19,8 @@ KdenliveApp::~KdenliveApp()
 bool KdenliveApp::init()
 {
     if (m_initialized) return true;
+
+    freopen("/dev/null", "w", stderr);
 
     QHashSeed::setDeterministicGlobalSeed();
     qputenv("MLT_REPOSITORY_DENY", "libmltqt:libmltglaxnimate:libmltmovit:libmltrtaudio");
@@ -58,12 +61,12 @@ void KdenliveApp::log(const std::string& msg) const
 
 void KdenliveApp::logError(const std::string& msg) const
 {
-    std::cerr << "Error: " << msg << std::endl;
+    std::cout << "Error: " << msg << std::endl;
 }
 
 void KdenliveApp::logDebug(const std::string& msg) const
 {
     if (m_verbose) {
-        std::cerr << "[debug] " << msg << std::endl;
+        std::cout << "[debug] " << msg << std::endl;
     }
 }

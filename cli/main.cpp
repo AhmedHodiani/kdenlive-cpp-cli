@@ -31,8 +31,10 @@
 #include "commands/clips/effect_list.h"
 #include "commands/clips/effect_set.h"
 #include "commands/clips/volume.h"
-#include "commands/clips/fade_add.h"
-#include "commands/clips/fade_remove.h"
+// FIXME: fade-add/remove disabled — built-in fades (fadein/fadeout) don't persist
+// in the MLT XML produced by testSaveFileAs. Use `clips effect add <id> avfilter.afade` instead.
+// #include "commands/clips/fade_add.h"
+// #include "commands/clips/fade_remove.h"
 
 int main(int argc, char* argv[])
 {
@@ -99,8 +101,9 @@ int main(int argc, char* argv[])
     ClipsTrimCommand clipsTrimCmd(kapp);
     ClipsCutCommand clipsCutCmd(kapp);
     ClipsVolumeCommand clipsVolumeCmd(kapp);
-    ClipsFadeAddCommand clipsFadeAddCmd(kapp);
-    ClipsFadeRemoveCommand clipsFadeRemoveCmd(kapp);
+    // FIXME: disabled — fades don't persist (see include comment above)
+    // ClipsFadeAddCommand clipsFadeAddCmd(kapp);
+    // ClipsFadeRemoveCommand clipsFadeRemoveCmd(kapp);
     clipsAddCmd.registerCommand(*c);
     clipsRemoveCmd.registerCommand(*c);
     clipsListCmd.registerCommand(*c);
@@ -108,8 +111,8 @@ int main(int argc, char* argv[])
     clipsTrimCmd.registerCommand(*c);
     clipsCutCmd.registerCommand(*c);
     clipsVolumeCmd.registerCommand(*c);
-    clipsFadeAddCmd.registerCommand(*c);
-    clipsFadeRemoveCmd.registerCommand(*c);
+    // clipsFadeAddCmd.registerCommand(*c);
+    // clipsFadeRemoveCmd.registerCommand(*c);
     auto* ce = c->add_subcommand("effect", "Manage clip effects");
     ce->require_subcommand(1);
     ClipsEffectAddCommand clipsEffectAddCmd(kapp);

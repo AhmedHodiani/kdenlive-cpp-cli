@@ -29,8 +29,9 @@ set(CLI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_list.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/effect_set.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/volume.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/fade_add.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/fade_remove.cpp
+    # FIXME: disabled — see main.cpp comment
+    # ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/fade_add.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/fade_remove.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/clips/utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/headless.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/track.cpp

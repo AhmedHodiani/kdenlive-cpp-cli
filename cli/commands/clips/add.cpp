@@ -114,7 +114,7 @@ int ClipsAddCommand::execute()
     }
 
     int clipId = -1;
-    if (!timeline->requestClipInsertion(binClipId, trackId, position, clipId, true, true, true)) {
+    if (!timeline->requestClipInsertion(binClipId, trackId, position, clipId, true, true, false)) {
         m_app.logError("Failed to insert clip on timeline");
         return 1;
     }

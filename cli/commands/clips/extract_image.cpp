@@ -2,9 +2,14 @@
 #include "../../utils/headless.h"
 #include "../../utils/timecode_utils.h"
 
+#include "bin/projectclip.h"
+#include "bin/projectitemmodel.h"
 #include "core.h"
 #include "doc/kthumb.h"
 #include "timeline2/model/timelineitemmodel.hpp"
+
+#include <mlt++/MltProfile.h>
+#include <mlt++/MltProducer.h>
 
 ClipsExtractImageCommand::ClipsExtractImageCommand(KdenliveApp& app) : m_app(app) {}
 
@@ -80,19 +85,32 @@ int ClipsExtractImageCommand::execute()
         return 1;
     }
 
-    auto producer = timeline->getClipProducer(m_clipId);
-    if (!producer || !producer->is_valid()) {
-        m_app.logError("Clip producer not available for clip " + std::to_string(m_clipId));
+    const QString binId = timeline->getClipBinId(m_clipId);
+    auto clip = pCore->projectItemModel()->getClipByBinID(binId);
+    if (!clip) {
+        m_app.logError("Bin clip not found for clip " + std::to_string(m_clipId));
+        return 1;
+    }
+
+    const QString sourceUrl = clip->url();
+    if (sourceUrl.isEmpty()) {
+        m_app.logError("No source file for clip " + std::to_string(m_clipId));
         return 1;
     }
 
     const int sourceFrame = clipIn + (targetFrame - clipStart);
 
     Mlt::Profile& profile = pCore->getProjectProfile();
+    Mlt::Producer freshProducer(profile, nullptr, sourceUrl.toUtf8().constData());
+    if (!freshProducer.is_valid()) {
+        m_app.logError("Failed to open source file: " + sourceUrl.toStdString());
+        return 1;
+    }
+
     const int width = profile.width();
     const int height = profile.height();
 
-    QImage img = KThumb::getFrame(producer.get(), sourceFrame, width, height);
+    QImage img = KThumb::getFrame(freshProducer, sourceFrame, width, height);
     if (img.isNull()) {
         m_app.logError("Failed to extract frame from clip " + std::to_string(m_clipId));
         return 1;

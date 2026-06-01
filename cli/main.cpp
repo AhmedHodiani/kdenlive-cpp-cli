@@ -26,6 +26,7 @@
 #include "commands/clips/move.h"
 #include "commands/clips/trim.h"
 #include "commands/clips/cut.h"
+#include "commands/clips/extract_image.h"
 #include "commands/clips/effect_add.h"
 #include "commands/clips/effect_remove.h"
 #include "commands/clips/effect_list.h"
@@ -100,6 +101,7 @@ int main(int argc, char* argv[])
     ClipsMoveCommand clipsMoveCmd(kapp);
     ClipsTrimCommand clipsTrimCmd(kapp);
     ClipsCutCommand clipsCutCmd(kapp);
+    ClipsExtractImageCommand clipsExtractImageCmd(kapp);
     ClipsVolumeCommand clipsVolumeCmd(kapp);
     // FIXME: disabled — fades don't persist (see include comment above)
     // ClipsFadeAddCommand clipsFadeAddCmd(kapp);
@@ -110,6 +112,7 @@ int main(int argc, char* argv[])
     clipsMoveCmd.registerCommand(*c);
     clipsTrimCmd.registerCommand(*c);
     clipsCutCmd.registerCommand(*c);
+    clipsExtractImageCmd.registerCommand(*c);
     clipsVolumeCmd.registerCommand(*c);
     // clipsFadeAddCmd.registerCommand(*c);
     // clipsFadeRemoveCmd.registerCommand(*c);

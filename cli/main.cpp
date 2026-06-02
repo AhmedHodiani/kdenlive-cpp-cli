@@ -32,6 +32,7 @@
 #include "commands/clips/effect_list.h"
 #include "commands/clips/effect_set.h"
 #include "commands/clips/align.h"
+#include "commands/clips/shift.h"
 #include "commands/clips/volume.h"
 // FIXME: fade-add/remove disabled — built-in fades (fadein/fadeout) don't persist
 // in the MLT XML produced by testSaveFileAs. Use `clips effect add <id> avfilter.afade` instead.
@@ -104,6 +105,7 @@ int main(int argc, char* argv[])
     ClipsCutCommand clipsCutCmd(kapp);
     ClipsExtractImageCommand clipsExtractImageCmd(kapp);
     ClipsAlignCommand clipsAlignCmd(kapp);
+    ClipsShiftCommand clipsShiftCmd(kapp);
     ClipsVolumeCommand clipsVolumeCmd(kapp);
     // FIXME: disabled — fades don't persist (see include comment above)
     // ClipsFadeAddCommand clipsFadeAddCmd(kapp);
@@ -116,6 +118,7 @@ int main(int argc, char* argv[])
     clipsCutCmd.registerCommand(*c);
     clipsExtractImageCmd.registerCommand(*c);
     clipsAlignCmd.registerCommand(*c);
+    clipsShiftCmd.registerCommand(*c);
     clipsVolumeCmd.registerCommand(*c);
     // clipsFadeAddCmd.registerCommand(*c);
     // clipsFadeRemoveCmd.registerCommand(*c);

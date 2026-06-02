@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <iomanip>
 #include <sstream>
+#include <vector>
+#include <algorithm>
 
 namespace cli {
 namespace timecode {
@@ -25,6 +27,19 @@ int parseTimecode(const std::string& tcStr, double fps)
 
     double totalSeconds = hh * 3600.0 + mm * 60.0 + ss + ms / 1000.0;
     return static_cast<int>(std::llround(totalSeconds * fps));
+}
+
+int parseSignedTimecode(const std::string& tcStr, double fps)
+{
+    if (tcStr.empty()) return 0;
+    if (tcStr[0] == '-') {
+        int val = parseTimecode(tcStr.substr(1), fps);
+        return (val < 0) ? val : -val;
+    }
+    if (tcStr[0] == '+') {
+        return parseTimecode(tcStr.substr(1), fps);
+    }
+    return parseTimecode(tcStr, fps);
 }
 
 std::string framesToTimecode(int frames, double fps)

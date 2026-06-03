@@ -17,6 +17,7 @@ private:
     std::string m_position;
     std::string m_inPoint;
     std::string m_outPoint;
+    std::string m_name;
     bool m_audioOnly = false;
     bool m_videoOnly = false;
     int m_afterClipId = -1;

@@ -29,6 +29,7 @@ void ClipsAddCommand::registerCommand(CLI::App& app)
     cmd->add_flag("--video-only", m_videoOnly, "Insert only the video stream");
     cmd->add_option("--in", m_inPoint, "Source in-point (HH:MM:SS.mmm)");
     cmd->add_option("--out", m_outPoint, "Source out-point (HH:MM:SS.mmm)");
+    cmd->add_option("--name", m_name, "Custom name for this clip instance");
     cmd->footer(std::string(R"(
 Examples:
   kdenlive-cpp-cli clips add proj.kdenlive "Scene 1" "Video Brave Red Lion" 00:00:00.000
@@ -186,8 +187,19 @@ int ClipsAddCommand::execute()
         }
     }
 
+    if (!m_name.empty()) {
+        timeline->setClipName(actualId, QString::fromStdString(m_name));
+        if (!session.save()) {
+            m_app.logError("Failed to save project after setting name");
+            return 1;
+        }
+    }
+
     const std::string posStr = cli::timecode::framesToTimecode(position, projectFps);
     m_app.log("Added clip " + std::to_string(actualId) + " at " + posStr);
+    if (!m_name.empty()) {
+        m_app.log("  Name: " + m_name);
+    }
     m_app.logDebug("Bin ID: " + binId.toStdString() + "  Track ID: " + std::to_string(trackId));
     return 0;
 }

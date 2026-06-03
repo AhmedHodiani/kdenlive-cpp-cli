@@ -14,4 +14,5 @@ private:
     std::string m_filePath;
     int m_clipId = -1;
     std::string m_position;
+    std::string m_rightName;
 };

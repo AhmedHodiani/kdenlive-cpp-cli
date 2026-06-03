@@ -14,11 +14,12 @@ void ClipsCutCommand::registerCommand(CLI::App& app)
     cmd->add_option("file", m_filePath, "Path to .kdenlive project file")->required();
     cmd->add_option("id", m_clipId, "Clip ID")->required();
     cmd->add_option("position", m_position, "Cut position on timeline (HH:MM:SS.mmm)")->required();
+    cmd->add_option("--right-name", m_rightName, "Rename the right-side clip after the cut");
 
     cmd->footer(R"(
 Examples:
-  kdenlive-cpp-cli clips cut proj.kdenlive 3 00:00:05.000)");
-
+  kdenlive-cpp-cli clips cut proj.kdenlive 3 00:00:05.000
+  kdenlive-cpp-cli clips cut proj.kdenlive 3 00:00:05.000 --right-name "Part B")");
     cmd->callback([this]() { m_app.setExitCode(execute()); });
 }
 
@@ -69,6 +70,14 @@ int ClipsCutCommand::execute()
     if (!TimelineFunctions::requestClipCut(timeline, m_clipId, position)) {
         m_app.logError("Failed to cut clip " + std::to_string(m_clipId));
         return 1;
+    }
+
+    if (!m_rightName.empty()) {
+        int trackId = timeline->getClipTrackId(m_clipId);
+        int rightId = timeline->getClipByPosition(trackId, position);
+        if (rightId >= 0) {
+            timeline->setClipName(rightId, QString::fromStdString(m_rightName));
+        }
     }
 
     if (!session.save()) {

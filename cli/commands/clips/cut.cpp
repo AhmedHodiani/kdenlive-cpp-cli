@@ -30,16 +30,15 @@ int ClipsCutCommand::execute()
     const QString filePath = QString::fromStdString(m_filePath);
 
     cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
+        m_app.logError("Failed to open project: " + m_filePath);
+        return 1;
+    }
 
     double fps = pCore->getCurrentFps();
     int position = cli::timecode::parseTimecode(m_position, fps);
     if (position < 0) {
         m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS.mmm)");
-        return 1;
-    }
-
-    if (!session.open(filePath)) {
-        m_app.logError("Failed to open project: " + m_filePath);
         return 1;
     }
 

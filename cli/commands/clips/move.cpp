@@ -47,6 +47,12 @@ int ClipsMoveCommand::execute()
     const QString filePath = QString::fromStdString(m_filePath);
     const QString trackName = QString::fromStdString(m_trackName);
 
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
+        m_app.logError("Failed to open project: " + m_filePath);
+        return 1;
+    }
+
     double fps = pCore->getCurrentFps();
     bool explicitPos = (m_snapToId < 0 && m_snapBeforeId < 0);
 
@@ -57,12 +63,6 @@ int ClipsMoveCommand::execute()
             m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS.mmm)");
             return 1;
         }
-    }
-
-    cli::headless::ProjectSession session;
-    if (!session.open(filePath)) {
-        m_app.logError("Failed to open project: " + m_filePath);
-        return 1;
     }
 
     auto timeline = session.timeline();

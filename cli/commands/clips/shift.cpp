@@ -33,16 +33,16 @@ int ClipsShiftCommand::execute()
 
     const QString filePath = QString::fromStdString(m_filePath);
 
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
+        m_app.logError("Failed to open project: " + m_filePath);
+        return 1;
+    }
+
     double fps = pCore->getCurrentFps();
     int delta = cli::timecode::parseSignedTimecode(m_by, fps);
     if (delta == 0 && m_by != "00:00:00.000" && !m_by.empty() && m_by[0] != '+') {
         m_app.logError("Invalid timecode for --by: " + m_by + " (expected HH:MM:SS.mmm)");
-        return 1;
-    }
-
-    cli::headless::ProjectSession session;
-    if (!session.open(filePath)) {
-        m_app.logError("Failed to open project: " + m_filePath);
         return 1;
     }
 

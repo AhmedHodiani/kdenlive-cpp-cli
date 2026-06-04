@@ -39,6 +39,12 @@ int ClipsExtractImageCommand::execute()
     const QString filePath = QString::fromStdString(m_filePath);
     const QString outputPath = QString::fromStdString(m_output);
 
+    cli::headless::ProjectSession session;
+    if (!session.open(filePath)) {
+        m_app.logError("Failed to open project: " + m_filePath);
+        return 1;
+    }
+
     const double fps = pCore->getCurrentFps();
     int targetFrame = -1;
 
@@ -48,12 +54,6 @@ int ClipsExtractImageCommand::execute()
             m_app.logError("Invalid timecode for position: " + m_position + " (expected HH:MM:SS.mmm)");
             return 1;
         }
-    }
-
-    cli::headless::ProjectSession session;
-    if (!session.open(filePath)) {
-        m_app.logError("Failed to open project: " + m_filePath);
-        return 1;
     }
 
     auto timeline = session.timeline();

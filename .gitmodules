@@ -1,0 +1,4 @@
+[submodule "kdenlive_src"]
+	path = kdenlive_src
+	url = git@github.com:AhmedHodiani/kdenlive.git
+	branch = headless-cli-v26.04.1

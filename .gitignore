@@ -7,5 +7,4 @@ build/
 *.kdenlive
 CMakeUserPresets.json
 compile_commands.json
-kdenlive_src/
 out
